@@ -5,6 +5,11 @@ What changes on the page and in the repository. Dates are UTC.
 
 ## Не выпущено / Unreleased
 
+## 2026-11-21 · Лунный атлас / Lunar atlas
+
+- Снимки LROC WAC и высоты LOLA подгружаются при приближении по обе стороны Луны. В атласе появились три кратера для быстрого осмотра, масштабная линейка и карточки 29 миссий и двух проектов станций.
+- Zoom in on either hemisphere for LROC WAC imagery and LOLA terrain. The atlas adds three crater shortcuts, a scale bar, 29 mission histories and two station projects.
+
 ## 2026-11-21 · Луна и РОС / Moon and ROS
 
 - Лунный глобус по данным LROC и LOLA показывает три места посадки и пять 3D-моделей. Для района «Аполлона-11» доступна подробная съёмка. В карточке РОС можно разобрать проектную станцию на четыре модуля.

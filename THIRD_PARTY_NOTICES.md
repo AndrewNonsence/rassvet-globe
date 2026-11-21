@@ -151,7 +151,13 @@ Sources the page can use but which are not shipped in this repository:
 
 ## Луна / Moon
 
-Лунный глобус использует цветовую карту LROC и высоты LOLA из [NASA CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/). Рельеф и ортофотоснимок места посадки Apollo 11 получены из [архива LROC](https://data.lroc.im-ldi.com/lroc/view_rdr/NAC_DTM_APOLLO11). Авторы данных — NASA, GSFC, Arizona State University и команда LOLA. Исходные продукты и контрольные суммы перечислены в [описании лунных данных](assets/moon/terrain/sources.json).
+Названия, типы, координаты и размеры деталей рельефа взяты из справочника Международного астрономического союза, который ведёт Геологическая служба США. The feature identification layer uses approved names and centre points from the IAU Working Group for Planetary System Nomenclature and USGS Astrogeology. [Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/) · [Lunar dataset](https://planetarynames.wr.usgs.gov/GIS_Downloads)
+
+Снимки глобуса взяты из мозаики широкоугольной камеры LROC на борту Lunar Reconnaissance Orbiter. Обзорная карта и подробные фрагменты используют один набор снимков NASA Trek. Авторы мозаики — NASA, GSFC, Arizona State University и команда LROC. [LROC WAC Global Morphologic Map](https://data.lroc.im-ldi.com/lroc/view_rdr/WAC_GLOBAL/) · [NASA Moon Trek](https://trek.nasa.gov/moon/)
+
+The global terrain uses gridded heights from the LRO Lunar Orbiter Laser Altimeter team, distributed by NASA Goddard. The tile manifest records the source file, checksum, grid spacing and compression error. [NASA CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/) · [Global elevation tile manifest](assets/moon/terrain/dem-atlas.json)
+
+Подробная съёмка и рельеф места посадки «Аполлона-11» получены из архива LROC. [NAC DTM Apollo 11](https://data.lroc.im-ldi.com/lroc/view_rdr/NAC_DTM_APOLLO11) · [Исходные продукты и контрольные суммы](assets/moon/terrain/sources.json)
 
 Lunar model creators, sources, reuse terms and processing details are listed in the [lunar model credits](models/moon/SOURCES.md). The [Space Radar MIT notice](models/moon/Space-Radar-LICENSE.txt) accompanies the Lunokhod 1 and Chang’e 4 reconstructions.
 

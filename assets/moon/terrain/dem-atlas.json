@@ -1,0 +1,28 @@
+{
+  "source": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/ldem_64_uint.tif",
+  "sourceSha256": "0f40bce8b42864deddb6943a38474879e691d5b20647aa5e54c2612b23106499",
+  "credit": "NASA/GSFC, LRO LOLA Science Team",
+  "coordinateSystem": "Planetocentric latitude, positive east longitude, north-up, pixel-centred",
+  "referenceRadiusKm": 1737.4,
+  "units": "metres above reference sphere",
+  "levels": [
+    {
+      "pixelsPerDegree": 16,
+      "columns": 8,
+      "rows": 4,
+      "tilePixels": 720,
+      "bytes": 4133028,
+      "encodingRmsMetres": 27.06,
+      "encodingMaxMetres": 308.37
+    },
+    {
+      "pixelsPerDegree": 64,
+      "columns": 16,
+      "rows": 8,
+      "tilePixels": 1440,
+      "bytes": 37866068,
+      "encodingRmsMetres": 11.28,
+      "encodingMaxMetres": 213.41
+    }
+  ]
+}

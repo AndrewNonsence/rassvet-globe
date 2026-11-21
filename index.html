@@ -350,6 +350,13 @@ dialog .acts .grow{flex:1}
 .loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);z-index:10;padding:var(--gap-xl);text-align:center}
 
 .loading .box{max-width:520px;line-height:1.5}
+.loading .box::before,.body-transfer::before{content:"";display:block;width:40px;height:40px;margin:0 auto 12px;border-radius:50%;background:radial-gradient(ellipse at 35% 30%,#bbddce 0 9%,transparent 11%),radial-gradient(ellipse at 59% 57%,#8db9ab 0 15%,transparent 18%),radial-gradient(circle at 28% 25%,#91c1d9,#36536e 56%,#172334 78%);box-shadow:0 0 20px #8abddc48;animation:earthArrival 1.4s ease-in-out infinite alternate}
+.body-transfer{position:fixed;inset:0;z-index:99999;display:grid;place-content:center;text-align:center;gap:6px;color:#e9eef7;background:radial-gradient(ellipse at center,#1c2736,#090c13 65%);animation:bodyArrival .32s ease-out}
+.body-transfer::before{background:radial-gradient(circle at 32% 32%,#8f9294 0 7%,transparent 9%),radial-gradient(ellipse at 63% 63%,#76787b 0 13%,transparent 15%),radial-gradient(circle at 30% 25%,#d5d5ce,#838586 55%,#2b3037 78%);animation:lunarArrival 1.35s ease-in-out infinite alternate}
+@keyframes earthArrival{to{transform:scale(1.12);box-shadow:0 0 32px #8abddc70}}
+@keyframes lunarArrival{from{transform:translateX(-14px) scale(.65)}to{transform:translateX(8px) scale(1.12)}}
+@keyframes bodyArrival{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.loading .box::before,.body-transfer,.body-transfer::before{animation:none}}
 
 .loading .box b{color:var(--text);display:block;margin-bottom:6px;font-size:15px}
 
@@ -2451,7 +2458,7 @@ function bodyGap(now){
 }
 function tick(){
   if(window.__rassvetFatal) return;
-  if(moonActive){ lastRaf=lastFrame=performance.now(); requestAnimationFrame(tick); return; }
+  if(moonActive){ earthParked=true;return; }
   const now=performance.now(), rdt=now-lastRaf; lastRaf=now;
   perfWatch(now, rdt);   // по настоящим кадрам: редкая пересборка слоёв — не просадка
   if(now-lastBody<bodyGap(now)-2){ requestAnimationFrame(tick); return; }
@@ -2919,21 +2926,34 @@ function placePins(M){
     p.el.style.display=ok?'':'none'; if(ok) p.el.style.transform=`translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px)`; }
 }
 const MESH_CACHE={};
-let moonActive=false;
+let moonActive=false,earthParked=false;
+function resumeEarth(){
+  moonActive=false;
+  lastInteract=lastRaf=lastFrame=performance.now();
+  if(earthParked){earthParked=false;requestAnimationFrame(tick);}
+}
 async function enterMoon(){
   const opener=$('#vMoon');
-  if(moonActive) return;
+  if(opener.getAttribute('aria-busy')==='true' || document.querySelector('#moonExplorer')?.open) return;
   moonActive=true;
   opener.setAttribute('aria-busy','true');
+  const transfer=document.createElement('div');
+  transfer.className='body-transfer';transfer.setAttribute('role','status');
+  transfer.textContent=LANG==='en'?'Earth → Moon':'Земля → Луна';
+  document.body.append(transfer);
   try{
-    const {openExplorer}=await import('./moon/explorer.js');
+    const {openExplorer}=await import('./moon/explorer.js?atlas=2');
     await openExplorer({lang:LANG, opener, showModel:openLunarModel,
-      onClose:()=>{ moonActive=false; lastInteract=performance.now(); }});
+      onClose:()=>{ resumeEarth();
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          document.querySelector('#app canvas')?.animate([{opacity:.35},{opacity:1}],
+            {duration:420,easing:'ease-out'});
+      }});
   }catch(error){
-    moonActive=false;
+    resumeEarth();
     console.warn('[rassvet] lunar explorer', error);
     toast(t('moon.failed'),4500);
-  }finally{ opener.removeAttribute('aria-busy'); }
+  }finally{ transfer.remove();opener.removeAttribute('aria-busy'); }
 }
 function openLunarModel(item, opener){
   const model=item.model, en=LANG==='en';

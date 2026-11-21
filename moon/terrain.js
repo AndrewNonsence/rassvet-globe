@@ -1,4 +1,6 @@
 /* LRO lunar surface viewer. Assets are loaded only when create() is called. */
+import {createAtlas} from './atlas.js';
+import './elevation.js';
 (() => {
   'use strict';
   const RAD = Math.PI / 180;
@@ -68,14 +70,16 @@
       stage(gl.FRAGMENT_SHADER,`
         precision highp float;
         uniform sampler2D colorMap;
+        uniform vec4 uvRect;
         uniform float local;
+        uniform float gamma;
         varying vec2 uv;
         varying float illumination;
         void main(){
-          vec3 color=texture2D(colorMap,uv).rgb;
+          vec3 color=texture2D(colorMap,uvRect.xy+uv*uvRect.zw).rgb;
           float light=mix(0.32+0.86*illumination,0.86+0.17*illumination,local);
           float edge=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
-          gl_FragColor=vec4(color*light,mix(1.0,smoothstep(0.0,0.075,edge),local));
+          gl_FragColor=vec4(pow(color*light,vec3(gamma)),mix(1.0,smoothstep(0.0,0.075,edge),local));
         }`);
       gl.linkProgram(p);
       if (!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
@@ -84,21 +88,28 @@
     finally { shaders.forEach(s => gl.deleteShader(s)); }
   }
   // Row bands fit WebGL 1's 16-bit index type on mobile GPUs.
-  function buildMesh(gl, width, height, coordinate) {
+  function buildMesh(gl, width, height, coordinate, skirt=false) {
+    const innerWidth=width,innerHeight=height,margin=skirt?1:0;
+    width+=2*margin;height+=2*margin;
     const stride = 8, vertices = new Float32Array(width*height*stride);
     for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
-      const i = (y*width+x)*stride, [lat,lon,h] = coordinate(x,y);
-      vertices.set(scale(radial(lat,lon),R+h),i);
-      vertices[i+6]=x/(width-1); vertices[i+7]=y/(height-1);
+      const u=clamp(x-margin,0,innerWidth-1),v=clamp(y-margin,0,innerHeight-1);
+      const i=(y*width+x)*stride,[lat,lon,h]=coordinate(u,v);
+      const rim=skirt && (x===0 || y===0 || x===width-1 || y===height-1);
+      const r=R+h-(rim?1.5:0), ring=r*Math.cos(lat*RAD);
+      vertices[i]=ring*Math.sin(lon*RAD);vertices[i+1]=r*Math.sin(lat*RAD);vertices[i+2]=ring*Math.cos(lon*RAD);
+      vertices[i+6]=u/(innerWidth-1); vertices[i+7]=v/(innerHeight-1);
     }
     for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
       const i = (y*width+x)*stride;
-      const left=x>0?i-stride:i, right=x<width-1?i+stride:i;
-      const top=y>0?i-width*stride:i, bot=y<height-1?i+width*stride:i;
+      const left=x>margin?i-stride:i, right=x<width-1-margin?i+stride:i;
+      const top=y>margin?i-width*stride:i, bot=y<height-1-margin?i+width*stride:i;
       const dx=vertices[right]-vertices[left], dy=vertices[right+1]-vertices[left+1], dz=vertices[right+2]-vertices[left+2];
       const ex=vertices[bot]-vertices[top], ey=vertices[bot+1]-vertices[top+1], ez=vertices[bot+2]-vertices[top+2];
-      const n=[ey*dz-ez*dy,ez*dx-ex*dz,ex*dy-ey*dx];
-      vertices.set(unit(Math.hypot(...n)>1e-10?n:vertices.subarray(i,i+3)),i+3);
+      let nx=ey*dz-ez*dy,ny=ez*dx-ex*dz,nz=ex*dy-ey*dx;
+      let length=Math.sqrt(nx*nx+ny*ny+nz*nz);
+      if(length<1e-10){nx=vertices[i];ny=vertices[i+1];nz=vertices[i+2];length=R;}
+      vertices[i+3]=nx/length;vertices[i+4]=ny/length;vertices[i+5]=nz/length;
     }
     const vertexBuffer=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,vertexBuffer);
@@ -125,16 +136,27 @@
     const img=new Image(), localUrl=URL.createObjectURL(blob);
     try {
       img.src=localUrl; await img.decode(); signal.throwIfAborted();
+      let source=img;
+      const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+      if(img.width>max || img.height>max){
+        const fit=Math.min(max/img.width,max/img.height);
+        source=document.createElement('canvas');
+        source.width=Math.max(1,Math.floor(img.width*fit));source.height=Math.max(1,Math.floor(img.height*fit));
+        source.getContext('2d').drawImage(img,0,0,source.width,source.height);
+      }
       const tex=gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D,tex);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,source);
       for (const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
       for (const filter of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,filter,gl.LINEAR);
+      if(source.width>=2048 && (source.width&(source.width-1))===0 && (source.height&(source.height-1))===0){
+        gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      }
       return tex;
     } finally { URL.revokeObjectURL(localUrl); }
   }
   async function create(canvas, options={}) {
-    const {onStatus=()=>{}, onView=()=>{}, onPick=()=>{}}=options;
+    const {onStatus=()=>{}, onView=()=>{}, onPick=()=>{},onInspect=()=>{}}=options;
     const base=(options.base || '/assets/moon/terrain/').replace(/\/?$/,'/');
     const gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});
     if (!gl) throw new Error('WebGL unavailable');
@@ -144,15 +166,19 @@
     const layer=document.createElement('div');
     layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden';
     let paused=false, frame=0, animation=null, markers=[], patch=null, pending=null;
-    let site, heights, globe, shader, attr, uni, observer;
-    let state={...HOME};
+    let site, heights, globe, shader, attr, uni, observer, atlas, elevation, camera;
+    let state={...HOME}, hoverFrame=0, hoverPoint=null, tap=null;
+    function clearInspection(){
+      cancelAnimationFrame(hoverFrame);hoverFrame=0;hoverPoint=null;onInspect(null);
+    }
     function requestDraw() {
       if (!paused && !signal.aborted && !frame) frame=requestAnimationFrame(draw);
     }
     function destroy() {
-      abort.abort(); cancelAnimationFrame(frame); observer?.disconnect(); layer.remove();
+      abort.abort();cancelAnimationFrame(hoverFrame);cancelAnimationFrame(frame);observer?.disconnect();layer.remove();
+      atlas?.destroy(); elevation?.destroy();
       textures.forEach(t=>gl.deleteTexture(t));
-      meshes.forEach(m=>{gl.deleteBuffer(m.vertexBuffer); m.bands.forEach(b=>gl.deleteBuffer(b.buffer));});
+      meshes.forEach(freeMesh);
       if (shader) gl.deleteProgram(shader);
     }
     async function loadTex(name) {
@@ -160,7 +186,13 @@
     }
     function heightAt(lat,lon) {
       if (patch && state.range<80 && contains(site,lat,lon)) return siteHeight(patch.heights,site,lat,lon);
-      return globeHeight(heights,lat,lon);
+      return globalTerrain(lat,lon);
+    }
+    function globalTerrain(lat,lon) {
+      return elevation?.sample(lat,lon) ?? globeHeight(heights,lat,lon);
+    }
+    function freeMesh(mesh) {
+      gl.deleteBuffer(mesh.vertexBuffer);mesh.bands.forEach(b=>gl.deleteBuffer(b.buffer));
     }
     function loadPatch() {
       if (patch || pending) return pending;
@@ -183,8 +215,9 @@
         .finally(()=>{pending=null;});
       return pending;
     }
-    function drawMesh(object,local) {
+    function drawMesh(object,local,rect=[0,0,1,1]) {
       gl.uniform1f(uni.local,local);
+      gl.uniform4fv(uni.uvRect,rect);
       gl.bindTexture(gl.TEXTURE_2D,object.texture);
       gl.bindBuffer(gl.ARRAY_BUFFER,object.mesh.vertexBuffer);
       for (const b of object.mesh.bands) {
@@ -232,9 +265,17 @@
       gl.uniform3fv(uni.eye,eye); gl.uniform3fv(uni.right,right);
       gl.uniform3fv(uni.up,up); gl.uniform3fv(uni.forward,forward);
       gl.uniform3fv(uni.light,unit(add(add(scale(dir,0.6),east,-0.65),north,0.48)));
+      gl.uniform1f(uni.gamma,1-.27*clamp((state.range-400)/1600,0,1));
       gl.uniform4f(uni.projection,fx,focal,(far+near)/(far-near),-2*far*near/(far-near));
       const detailed=!!patch && state.range<80 && contains(site,state.lat,state.lon);
+      if(!animation) elevation.prepare(state.lat,state.lon,state.range);
+      camera={eye,forward,up,right,fx,fy:focal,width,height,lat:state.lat,lon:state.lon};
       drawMesh(globe,0);
+      let level=3;
+      if(state.range<1600 && !animation && !(detailed && state.range<2)){
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        level=atlas.render(camera);
+      }else atlas.suspend();
       if (detailed) {
         // Draw the independently sampled levels back to front. A narrow
         // feather hides tiny registration and resolution differences.
@@ -244,6 +285,7 @@
         gl.disable(gl.BLEND);
       }
       const overlay=layer.getBoundingClientRect();
+      const labels=[];
       for (const m of markers) {
         const normal=radial(m.lat,m.lon);
         const pos=scale(normal,R+heightAt(m.lat,m.lon));
@@ -251,14 +293,23 @@
         const nx=fx*dot(delta,right)/z, ny=focal*dot(delta,up)/z;
         m.button.hidden=z<=0 || dot(normal,delta)>=0 || Math.abs(nx)>1 || Math.abs(ny)>1;
         if (!m.button.hidden) {
-          m.button.style.left=(rect.left-overlay.left+(nx+1)*rect.width/2)+'px';
-          m.button.style.top=(rect.top-overlay.top+(1-ny)*rect.height/2)+'px';
+          const x=(nx+1)*rect.width/2,y=(1-ny)*rect.height/2;
+          const flip=x+m.width>rect.width-4, left=flip?x-m.width:x;
+          m.button.hidden=labels.some(p=>Math.abs(y-p.y)<24 && left<p.x+p.w && p.x<left+m.width);
+          if(m.button.hidden) continue;
+          labels.push({x:left,y,w:m.width});
+          m.button.dataset.flip=String(flip);
+          m.button.style.transform=flip?'translate(calc(-100% + 5px),-50%)':'translate(-5px,-50%)';
+          m.button.style.left=(rect.left-overlay.left+x)+'px';
+          m.button.style.top=(rect.top-overlay.top+y)+'px';
         }
       }
       canvas.dataset.lat=state.lat.toFixed(6); canvas.dataset.lon=state.lon.toFixed(6);
       canvas.dataset.rangeKm=state.range.toFixed(4); canvas.dataset.tilt=state.tilt.toFixed(1);
       canvas.dataset.detail=detailed?'apollo11':'global';
-      onView({...state,detail:canvas.dataset.detail});
+      canvas.dataset.imageryLevel=level; canvas.dataset.elevationPpd=elevation.quality(state.lat,state.lon);
+      canvas.dataset.tileCoverage=level>3?atlas.coverage.toFixed(3):'0';
+      onView({...state,level,kmPerPixel:2*state.range/(focal*rect.height),detail:canvas.dataset.detail});
     }
     function setMarkers(list) {
       layer.replaceChildren(); markers=[];
@@ -266,18 +317,27 @@
         if (!Number.isFinite(item.lat) || !Number.isFinite(item.lon)) continue;
         const button=document.createElement('button');
         button.type='button';
+        button.className='moon-marker'; button.dataset.type=item.type || 'landing';
+        button.setAttribute('aria-pressed',String(!!item.selected));
+        button.setAttribute('aria-label',item.ariaLabel || item.label);
         button.style.cssText='position:absolute;pointer-events:auto;transform:translate(-5px,-50%);white-space:nowrap;padding:0;border:0;color:white;background:transparent;font:600 11px system-ui;cursor:pointer';
         button.style.minHeight=matchMedia('(pointer: coarse)').matches?'44px':'28px';
         const label=document.createElement('span');
         label.textContent=item.label || item.id;
-        label.style.cssText='display:inline-block;padding:4px 7px 4px 15px;border-radius:12px;background:radial-gradient(circle at 5px 50%,#fcdb84 0 3px,#3e2b12 3px 4px,transparent 5px),rgba(13,17,22,.74)';
         button.append(label);
+        const inspectMarker=()=>{
+          const box=button.getBoundingClientRect(),rect=canvas.getBoundingClientRect();
+          onInspect({id:item.id,x:box.left-rect.left+box.width/2,y:box.top-rect.top});
+        };
+        button.onpointerenter=inspectMarker;button.onfocus=inspectMarker;
+        button.onpointerleave=clearInspection;button.onblur=clearInspection;
         button.addEventListener('click',()=>onPick(item.id),{signal});
-        layer.append(button); markers.push({...item,button});
+        layer.append(button); markers.push({...item,button,width:button.offsetWidth+8});
       }
       requestDraw();
     }
     function animate(to,duration=1200) {
+      clearInspection();
       animation={from:{...state},to,start:performance.now(),duration:matchMedia('(prefers-reduced-motion: reduce)').matches?1:duration};
       requestDraw();
     }
@@ -285,7 +345,7 @@
     async function focus(lat,lon,opts={}) {
       const choice=++intent;
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-      const to={lat:clamp(lat,-89.99,89.99),lon:wrap(lon),tilt:15,bearing:0,range:600};
+      const to={lat:clamp(lat,-89.99,89.99),lon:wrap(lon),tilt:18,bearing:0,range:opts.range||62};
       const local=opts.detail && contains(site,lat,lon);
       if (local && !patch) {animate(to,800); await loadPatch();}
       if (choice!==intent || signal.aborted) return;
@@ -294,18 +354,19 @@
     }
     function zoom(factor) {
       if (!Number.isFinite(factor) || factor<=0) return;
+      clearInspection();
       ++intent; animation=null;
       const local=contains(site,state.lat,state.lon);
       const next=state.range/factor;
       if (local && next<240 && !patch) loadPatch();
-      state.range=clamp(next,patch && local?0.13:160,6500); requestDraw();
+      state.range=clamp(next,patch && local?0.13:8,6500); requestDraw();
     }
     function setState(value) {
       if (!value || !Object.keys(HOME).every(k=>Number.isFinite(value[k]))) return;
       ++intent; animation=null;
       const local=contains(site,value.lat,value.lon);
       state={lat:clamp(value.lat,-89.99,89.99),lon:wrap(value.lon),
-        range:clamp(value.range,local?0.13:160,6500),tilt:clamp(value.tilt,0,72),bearing:wrap(value.bearing)};
+        range:clamp(value.range,local?0.13:8,6500),tilt:clamp(value.tilt,0,72),bearing:wrap(value.bearing)};
       if (local && state.range<240 && !patch) loadPatch();
       requestDraw();
     }
@@ -320,42 +381,78 @@
       const right=-dx*k, north=dy*k;
       const lat=state.lat+(north*Math.cos(angle)-right*Math.sin(angle));
       const lon=state.lon+(right*Math.cos(angle)+north*Math.sin(angle))/Math.max(0.04,Math.cos(state.lat*RAD));
-      if (state.range<160 && patch && contains(site,state.lat,state.lon)) {
-        state.lat=clamp(lat,site.south,site.north); state.lon=clamp(lon,site.west,site.east);
-      } else {state.lat=clamp(lat,-89.99,89.99); state.lon=wrap(lon);}
+      state.lat=clamp(lat,-89.99,89.99); state.lon=wrap(lon);
+      if(!contains(site,state.lat,state.lon)) state.range=Math.max(8,state.range);
     }
     const pose=()=>{
       const [a,b]=contacts.values();
       return {y:(a.y+b.y)/2,distance:Math.hypot(b.x-a.x,b.y-a.y),angle:Math.atan2(b.y-a.y,b.x-a.x)};
     };
     const listen=(name,fn,extra={})=>canvas.addEventListener(name,fn,{signal,...extra});
+    function surfacePoint(clientX,clientY){
+      if(!camera || paused || animation) return null;
+      const rect=canvas.getBoundingClientRect(),c=camera,x=clientX-rect.left,y=clientY-rect.top;
+      const ray=unit(add(add(c.forward,c.right,(2*x/rect.width-1)/c.fx),c.up,(1-2*y/rect.height)/c.fy));
+      const b=dot(c.eye,ray), eyeSq=dot(c.eye,c.eye), outer=b*b-eyeSq+(R+12)**2;
+      if(b>=0 || outer<0)return null;
+      const inner=b*b-eyeSq+(R-12)**2;
+      let near=Math.max(0,-b-Math.sqrt(outer)),far=-b-Math.sqrt(Math.max(0,inner));
+      function probe(distance){
+        const p=add(c.eye,ray,distance),length=Math.hypot(...p);
+        const lat=Math.asin(clamp(p[1]/length,-1,1))/RAD,lon=Math.atan2(p[0],p[2])/RAD;
+        return {lat,lon,above:length-R-heightAt(lat,lon)};
+      }
+      let hit=probe(far);
+      if(hit.above>0)return null;
+      for(let i=0;i<16;i++){
+        const mid=(near+far)/2,here=probe(mid);
+        if(here.above>0)near=mid;else{far=mid;hit=here;}
+      }
+      return {lat:hit.lat,lon:hit.lon,x,y,kmPerPixel:2*far/(rect.height*c.fy)};
+    }
+    function inspectPoint(x,y){
+      hoverPoint=[x,y];
+      if(!hoverFrame)hoverFrame=requestAnimationFrame(()=>{
+        hoverFrame=0;onInspect(surfacePoint(...hoverPoint));
+      });
+    }
     try {
       onStatus('loading');
       [resources.meta,heights,resources.color]=await Promise.all([
         fetchChecked(base+'sources.json',signal).then(r=>r.json()),
-        fetchGrid(base+'lola.bin',720*360,signal),loadTex('lroc.jpg')]);
+        fetchGrid(base+'lola.bin',720*360,signal),loadTex('wac-overview.jpg')]);
       site=resources.meta.apollo11;
       shader=program(gl); gl.useProgram(shader);
       attr={}; uni={};
       for (const name of ['position','normal','texCoord']) {
         attr[name]=gl.getAttribLocation(shader,name); gl.enableVertexAttribArray(attr[name]);
       }
-      for (const name of ['eye','right','up','forward','projection','light','local'])
+      for (const name of ['eye','right','up','forward','projection','light','local','uvRect','gamma'])
         uni[name]=gl.getUniformLocation(shader,name);
-      const mesh=buildMesh(gl,721,361,(x,y)=>{
-        const lat=90-y/2,lon=x/2-180; return [lat,lon,globeHeight(heights,lat,lon)];
+      const mesh=buildMesh(gl,361,181,(x,y)=>{
+        const lat=90-y,lon=x-180; return [lat,lon,globeHeight(heights,lat,lon)];
       });
       meshes.push(mesh); globe={mesh,texture:resources.color};
+      elevation=window.RassvetMoonElevation.create(base,signal,requestDraw);
+      atlas=createAtlas({gl,overview:resources.color,readTexture:(url,s)=>texture(gl,url,s),
+        makeMesh:(w,h,point,skirt)=>buildMesh(gl,w,h,point,skirt),freeMesh,drawMesh,heightAt:globalTerrain,elevation,signal,redraw:requestDraw});
       gl.enable(gl.DEPTH_TEST); gl.clearColor(0,0,0,0);
       canvas.after(layer); canvas.style.touchAction='none';
       listen('contextmenu',event=>event.preventDefault());
+      listen('dblclick',event=>{
+        const hit=surfacePoint(event.clientX,event.clientY);if(!hit)return;
+        ++intent;animate({...state,lat:hit.lat,lon:hit.lon,range:Math.max(8,state.range/3)},520);
+      });
       listen('pointerdown',event=>{
+        clearInspection();tap=contacts.size===0?{x:event.clientX,y:event.clientY,id:event.pointerId}:null;
         ++intent; animation=null;
         canvas.setPointerCapture(event.pointerId);
         contacts.set(event.pointerId,{x:event.clientX,y:event.clientY});
       });
       listen('pointermove',event=>{
-        const prev=contacts.get(event.pointerId); if (!prev) return;
+        const prev=contacts.get(event.pointerId);
+        if(!prev){if(event.pointerType!=='touch')inspectPoint(event.clientX,event.clientY);return;}
+        if(tap && Math.hypot(event.clientX-tap.x,event.clientY-tap.y)>6)tap=null;
         const oldPose=contacts.size===2?pose():null;
         const dx=event.clientX-prev.x,dy=event.clientY-prev.y;
         contacts.set(event.pointerId,{x:event.clientX,y:event.clientY});
@@ -369,7 +466,13 @@
         } else pan(dx,dy);
         requestDraw();
       });
-      for (const type of ['pointerup','pointercancel','lostpointercapture'])
+      listen('pointerup',event=>{
+        contacts.delete(event.pointerId);
+        if(tap?.id===event.pointerId)inspectPoint(event.clientX,event.clientY);
+        tap=null;
+      });
+      listen('pointerleave',event=>{if(event.pointerType!=='touch')clearInspection();});
+      for (const type of ['pointercancel','lostpointercapture'])
         listen(type,event=>contacts.delete(event.pointerId));
       listen('wheel',event=>{
         event.preventDefault();
@@ -377,6 +480,10 @@
         zoom(Math.exp(-clamp(delta,-600,600)*0.002));
       },{passive:false});
       listen('keydown',event=>{
+        if(event.key==='Enter'){
+          event.preventDefault();const rect=canvas.getBoundingClientRect();
+          inspectPoint(rect.left+rect.width/2,rect.top+rect.height/2);return;
+        }
         if (!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','+','=','-','Home'].includes(event.key)) return;
         event.preventDefault(); ++intent; animation=null;
         if (event.key==='Home') animate({...HOME});
@@ -396,7 +503,7 @@
     } catch (error) {destroy(); onStatus('error',error); throw error;}
     return {focus, zoom, tilt, setMarkers, getState:()=>({...state}),setState,
       reset(){++intent; animate({...HOME});},
-      pause(){paused=true; cancelAnimationFrame(frame); frame=0; contacts.clear();},
+      pause(){paused=true;clearInspection();cancelAnimationFrame(frame);frame=0;contacts.clear();atlas.suspend();elevation.prepare(0,0,6500);},
       resume(){paused=false; requestDraw();},destroy};
   }
   window.RassvetMoonTerrain={create};

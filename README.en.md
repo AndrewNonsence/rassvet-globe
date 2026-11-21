@@ -66,7 +66,19 @@ no CDN. An orbit snapshot is embedded in the page, so the site works right after
 
 ### Explore the Moon and the Russian Orbital Station
 
-Select **Moon** next to 2D/3D to explore a globe built from LROC images and LOLA elevation measurements. At the Apollo 11 landing site, tilt the camera to see the rim and floor of West crater east of the landing marker. The site imagery resolves 2 m per pixel and the terrain grid is spaced 8 m apart. Open a catalogue entry to rotate the Apollo lunar module, Lunokhod 1, Chang’e 4, Gateway or the International Lunar Research Station. Each station entry identifies its project status and model source.
+Select **Moon** next to 2D/3D to leave Earth and explore the lunar globe. Rotate the Moon, zoom in on Tycho crater and tilt the camera to see its central peak rise above the crater floor.
+
+![Close view of Tycho crater on the lunar globe](docs/screenshots/moon-tycho-ru.png)
+
+Point at the surface or tap to identify a feature. The atlas includes 9,087 IAU names for craters, maria, mountains and other features. Mission markers show the year and outcome. Extended features are identified from their catalogued positions and sizes. [IAU and USGS Gazetteer](https://planetarynames.wr.usgs.gov/)
+
+![Chang’e 4 landing site and a named surface feature on the far side](docs/screenshots/moon-change4-ru.png)
+
+As you zoom in, the viewer loads images of the area in view. The original LROC mosaic has a scale of about 100 m per pixel. The crater shapes come from laser altimeter measurements by LOLA. Along the equator, samples in the detailed elevation grid are about 474 m apart. Compressing that grid for the browser introduces a root-mean-square height difference of 11 m relative to the source data. [LROC imagery](https://data.lroc.im-ldi.com/lroc/view_rdr/WAC_GLOBAL/) · [LOLA elevation](https://svs.gsfc.nasa.gov/4720/)
+
+Select a marker for the year, a short mission history and links to its sources. Chandrayaan-3 takes you to India’s 2023 landing site. Chang’e 6 takes you to the far side, where it collected the first samples brought back to Earth from that hemisphere in 2024. At the Apollo 11 landing site, a separate survey with 2 m imagery and an 8 m terrain grid shows the rim and floor of West crater east of the lunar module.
+
+Five catalogue entries include models you can rotate. Explore the Apollo lunar module, Lunokhod 1 and the Chang’e 4 lander. The Gateway and International Lunar Research Station entries also identify the project status and model source.
 
 ![Apollo 11 landing marker in the Sea of Tranquility with West crater to the right](docs/screenshots/moon-apollo11-ru.png)
 

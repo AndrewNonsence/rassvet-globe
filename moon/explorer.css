@@ -14,6 +14,24 @@
 .moon-stage {min-width:0;min-height:0;position:relative;isolation:isolate;overflow:hidden;background:#090c13;color:#e9edf5}
 #moonSurface {display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #moonSurface:active {cursor:grabbing}
+#moonFeature {position:absolute;top:0;left:0;z-index:3;pointer-events:none;max-width:min(260px,85%);padding:7px 10px;border:1px solid #778394;border-radius:7px;background:#101722f5;color:#f4f6f9;line-height:1.3;box-shadow:0 2px 8px #0005}
+#moonFeature strong,#moonFeature span {display:block}
+#moonFeature strong {font-size:14px}
+#moonFeature span {font-size:11px;color:#c7d0dd;margin-top:2px}
+.moon-stage[data-loading]::before {content:"";position:absolute;z-index:1;top:50%;left:50%;width:48px;height:48px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:inset 9px -3px 0 2px #c6ccd8;pointer-events:none}
+.moon-stage[data-loading] #moonSurface {opacity:0}
+#moonScale {position:absolute;right:14px;bottom:10px;display:grid;justify-items:center;gap:3px;color:#d2dbe7;font:11px/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000;pointer-events:none}
+#moonScale i {display:block;height:5px;border:1px solid currentColor;border-top:0;filter:drop-shadow(0 1px 1px #000)}
+#moonExplorer .moon-marker {z-index:1}
+#moonExplorer .moon-marker span {position:relative;display:inline-block;line-height:1.2;padding:4px 7px 4px 17px;border-radius:12px;background:#10151bdd;color:#f7f9fc;text-shadow:0 1px 2px #000}
+#moonExplorer .moon-marker span::before {content:"";position:absolute;left:5px;top:50%;width:7px;height:7px;transform:translateY(-50%);background:#ffe19b;border:1px solid #2f2314;border-radius:50%;box-sizing:border-box}
+#moonExplorer .moon-marker[data-type="impact"] span::before {width:6px;height:6px;background:#ffac8f;border-radius:0;transform:translateY(-50%) rotate(45deg)}
+#moonExplorer .moon-marker[data-type="crater"] span::before {width:8px;height:8px;background:transparent;border:1.5px solid #99d8f4}
+#moonExplorer .moon-marker[aria-pressed="true"] span {box-shadow:0 0 0 1.5px #ffbb78}
+#moonExplorer .moon-marker[data-flip="true"] span {padding-left:7px;padding-right:17px}
+#moonExplorer .moon-marker[data-flip="true"] span::before {left:auto;right:5px}
+.moon-nav,#moonTerrainSource,#moonScale,.moon-status {z-index:2}
+#moonOrbit {z-index:2}
 .moon-nav {position:absolute;bottom:36px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:3px;border:1px solid #394452;background:#151b25ed;border-radius:12px;white-space:nowrap}
 #moonExplorer .moon-nav button {color:inherit;min-width:40px;border-color:transparent;padding:6px 9px}
 .moon-nav label {display:flex;align-items:center;gap:6px;padding:0 8px;font-size:13px}
@@ -23,10 +41,25 @@
 .moon-sidebar h2 {margin:0 0 12px;font-size:20px;line-height:1.22}
 .moon-sidebar h3,.moon-kind,.moon-sidebar dt {color:var(--muted);font-size:13px}
 .moon-sidebar h3 {margin:20px 0 6px}
+.moon-section-jump {box-sizing:border-box;width:100%;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;color:inherit;background:var(--bg-panel,#151b25);font:inherit;font-size:14px}
+.moon-legend {display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;color:var(--muted);font-size:12px}
+.moon-legend span {display:inline-flex;align-items:center;gap:5px}
+.moon-legend span::before {content:"";display:inline-block;box-sizing:border-box;width:7px;height:7px;border-radius:50%;border:1px solid #856227;background:#ffe19b}
+.moon-legend [data-type="impact"]::before {border-radius:0;transform:rotate(45deg);background:#ffac8f;border-color:#92513e}
+.moon-legend [data-type="crater"]::before {background:transparent;border:1.5px solid #488aa8}
+#moonCatalog section {scroll-margin-top:8px}
 #moonExplorer .moon-object {width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:8px 2px;min-height:44px}
 .moon-object::after {content:'›';font-size:22px;color:var(--muted);margin-left:8px}
+.moon-object small {font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.moon-rows .moon-object {gap:8px}
+.moon-rows .moon-object span {flex:1;line-height:1.2}
+.moon-craters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#moonExplorer .moon-craters .moon-object {flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;padding:8px 5px;border:1px solid var(--line);border-radius:8px;min-height:48px;line-height:1.25}
+.moon-craters span {font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.moon-craters .moon-object::after {content:none}
 #moonExplorer .moon-back {font-size:13px;color:var(--muted);padding:4px 0;border:0;margin-bottom:6px}
 .moon-sidebar p {margin:10px 0 14px}
+.moon-sidebar .moon-hint {color:var(--muted);font-size:13px;margin:-3px 0 10px}
 #moonExplorer .moon-primary {background:var(--accent,#ffb267);border-color:transparent;color:#21160a;font-weight:650}
 .moon-sidebar .moon-kind {margin:5px 0 16px}
 .moon-sidebar dt {margin-top:10px}
@@ -41,6 +74,13 @@
 .moon-orbit-panel svg {display:block;width:100%;max-height:27vh;color:#ffba77}
 .moon-orbit-panel h3 {font-size:16px;margin:3px}
 .moon-orbit-panel p {margin:3px;font-size:13px;color:#b8c2d4}
+@media (prefers-reduced-motion:no-preference) {
+  #moonExplorer[open] .moon-layout {animation:moon-arrive .35s ease-out both}
+  #moonSurface {transition:opacity .38s ease-out}
+  .moon-stage[data-loading]::before {animation:moon-loading 1.6s ease-in-out infinite alternate}
+  @keyframes moon-arrive {from {opacity:.1} to {opacity:1}}
+  @keyframes moon-loading {from {opacity:.45;transform:translate(-50%,-50%) rotate(-12deg)} to {opacity:1;transform:translate(-50%,-50%) rotate(10deg)}}
+}
 @media (max-width:720px) {
   .moon-layout {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,53fr) minmax(0,47fr)}
   .moon-header {padding:4px 12px;padding-top:max(4px,env(safe-area-inset-top))}
@@ -48,6 +88,7 @@
   .moon-sidebar h3 {margin:12px 0 4px}
   .moon-nav {bottom:24px}
   #moonTerrainSource {bottom:4px;font-size:11px}
+  #moonScale {bottom:4px;right:10px}
   .moon-nav input {width:55px}
 }
 @media (pointer:coarse) {#moonExplorer button {min-height:44px}}
