@@ -5,6 +5,9 @@ What changes on the page and in the repository. Dates are UTC.
 
 ## Не выпущено / Unreleased
 
+- В хронологию добавлено сообщение о третьем серийном пуске «Рассвета». Новая партия появится на глобусе после публикации привязанных к аппаратам орбит. Обновлены элементы 30 спутников предыдущих партий.
+- Added the third serial Rassvet launch announcement to the timeline. The new batch awaits identified orbital elements; refreshed elements for 30 spacecraft from earlier batches.
+
 ## 2026-11-21 · Лунный атлас / Lunar atlas
 
 - Снимки LROC WAC и высоты LOLA подгружаются при приближении по обе стороны Луны. В атласе появились три кратера для быстрого осмотра, масштабная линейка и карточки 29 миссий и двух проектов станций.
