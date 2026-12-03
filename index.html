@@ -1053,7 +1053,7 @@ html.redmode body::after{content:'';position:fixed;inset:0;background:rgb(200,14
       <input type="range" id="nightLevel" min="0" max="100" step="5" value="50">
       <div class="marks" id="nightMarks"><button type="button" data-v="0" style="left:0%" data-i18n-tip="nl.m0" data-i18n="nl.real">как в жизни</button><button type="button" data-v="50" style="left:50%">50%</button><button type="button" data-v="100" style="left:100%" data-i18n-tip="nl.m100" data-i18n="nl.wall">как на обоях</button></div>
     </div>
-    <div class="row" data-i18n-tip="tip.clouds"><label for="tClouds" data-i18n="layer.clouds">Облака</label><button type="button" class="ibtn" data-i18n-aria="aria.info">i</button><input type="checkbox" class="switch" id="tClouds" checked></div>
+    <div class="row" data-i18n-tip="tip.clouds"><label for="tClouds" data-i18n="layer.clouds">Облака</label><button type="button" class="ibtn" data-i18n-aria="aria.info">i</button><input type="checkbox" class="switch" id="tClouds"></div>
     <div class="lgh" data-i18n="lg.sats">Спутники</div>
     <div class="row" data-i18n-tip="tip.tails"><label for="tTails" data-i18n="layer.tails">Хвосты спутников</label><button type="button" class="ibtn" data-i18n-aria="aria.info">i</button><input type="checkbox" class="switch" id="tTails" checked></div>
     <div class="row" data-i18n-tip="tip.tracks"><label for="tTracks" data-i18n="layer.tracks">Трассы ±½ витка</label><button type="button" class="ibtn" data-i18n-aria="aria.info">i</button><input type="checkbox" class="switch" id="tTracks" checked></div>
@@ -1640,7 +1640,7 @@ const S = {
   view: 'globe',
   vs: { longitude: 75, latitude: 52, zoom: 1.6, pitch: 0, bearing: 0 },
   time: { sim: Date.now(), live: true, playing: true, rateIdx: 0 },
-  colorMode: 'system', tracks: true, labels: true, zones: true, elev: 25, night: true, nightLevel: 50, tails: true, clouds: true, calm: false,
+  colorMode: 'system', tracks: true, labels: true, zones: true, elev: 25, night: true, nightLevel: 50, tails: true, clouds: false, calm: false,
   selected: -1, focusLaunch: null,
   filter: { orbit: new Set(['LEO','MEO','GEO','HEO']), state: new Set(['ok','raising','decaying','failed','unknown']), model: false, fav: false, owner: '', y0: null, y1: null, region: '', type: '' },   // фильтры поверх включённых систем; region и type — навигация по системам
   tab: 'sys', collapsed: new Set()
@@ -2239,9 +2239,9 @@ function geoLayers(){
     outlineWidth:OUTLINE, outlineColor:[...colors.halo,235], parameters:{depthCompare:'always'}, getTextAnchor:'middle', getAlignmentBaseline:'center' };
   return [
     new deck.BitmapLayer({ id:'base', image: G?baseGlobe:baseMap, bounds: G?BOUNDS_GLOBE:BOUNDS_MAP, _imageCoordinateSystem: deck.COORDINATE_SYSTEM.LNGLAT }),
-    new deck.PathLayer({ id:'admin', data: G?geo.admin3:geo.admin, getPath:d=>d, getColor:[...colors.admin, Math.round(255*adminAlpha)], getWidth:0.8, widthUnits:'pixels', visible: adminAlpha>0, extensions:drape, updateTriggers:{getColor:adminAlpha} }),
-    new deck.PathLayer({ id:'coast', data: G?geo.coast3:geo.coast, getPath:d=>d, getColor:[...colors.coast,220], getWidth:0.9, widthUnits:'pixels', extensions:drape }),
-    new deck.PathLayer({ id:'borders', data: G?geo.borders3:geo.borders, getPath:d=>d, getColor:[...colors.border,235], getWidth:1.1, widthUnits:'pixels', extensions:drape }),
+    new deck.PathLayer({ ...(drape.length?drapeProps('admin'):{id:'admin'}), data: G?geo.admin3:geo.admin, getPath:d=>d, getColor:[...colors.admin, Math.round(255*adminAlpha)], getWidth:0.8, widthUnits:'pixels', visible: adminAlpha>0, updateTriggers:{getColor:adminAlpha} }),
+    new deck.PathLayer({ ...(drape.length?drapeProps('coast'):{id:'coast'}), data: G?geo.coast3:geo.coast, getPath:d=>d, getColor:[...colors.coast,220], getWidth:0.9, widthUnits:'pixels' }),
+    new deck.PathLayer({ ...(drape.length?drapeProps('borders'):{id:'borders'}), data: G?geo.borders3:geo.borders, getPath:d=>d, getColor:[...colors.border,235], getWidth:1.1, widthUnits:'pixels' }),
     new deck.ScatterplotLayer({ id:'city-dots', data:placed.city, getPosition:d=>[d.lon,d.lat], getRadius:d=>d.cap?3:2.2, radiusUnits:'pixels', getFillColor:[...colors.dot,230],
       stroked:true, getLineColor:[...colors.halo,255], lineWidthUnits:'pixels', getLineWidth:1, parameters:{depthCompare:'always'} }),
     new deck.TextLayer({ ...textCommon, id:'lbl-region', data:placed.region, getPosition:d=>[d.lon,d.lat], getText:d=>d.t, getSize:11, getColor:d=>[...colors.lr,d.dim?80:255], fontWeight:400 }),
@@ -2289,7 +2289,7 @@ function satLayers(t){
     const zi=S.calm ? idx.filter(i=>i===S.selected || FAV.has(sats[i].norad)) : idx;
     // спокойный вид: зона только у выбранного и избранных; в полёте следом у того, за кем летим, зоны нет
     const zl=zoneLayers(t, zi.filter(i=>i!==chaseIdx()), G);
-    for(const l of zl.vector) layers.push(drapeOn()?l.clone({extensions:[TERRAIN_EXT]}):l);
+    for(const l of zl.vector) layers.push(drapeOn()?l.clone(drapeProps(l.id)):l);
     zoneBitmapLayer = zl.bitmap;
   } else zoneBitmapLayer = null;
   // трассы
@@ -2490,7 +2490,8 @@ function tickBody(){
   if(!geoCache) geoCache=geoLayers();
   const sl=satLayers(T.sim); const p3=performance.now();
   const P3=photoGlobe(), nl=P3?null:nightLayer(T.sim, S.view==='globe'), under=P3?earthLayers(T.sim):[geoCache[0]];
-  if(nl) under.push(nl); if(zoneBitmapLayer) under.push(drapeOn()?zoneBitmapLayer.clone({extensions:[TERRAIN_EXT]}):zoneBitmapLayer);
+  if(S.view==='map' && S.vs.zoom>=4 && /^https?:$/.test(location.protocol) && !location.hostname.endsWith('.github.io')) under.push(mapDetailLayer());
+  if(nl) under.push(nl); if(zoneBitmapLayer) under.push(drapeOn()?zoneBitmapLayer.clone(drapeProps(zoneBitmapLayer.id)):zoneBitmapLayer);
   deckgl.setProps({ layers: [...under, ...geoCache.slice(1), ...sl] });
   drawAtmoGL();
   PERF.prop=PERF.prop*0.9+(p1-p0)*0.1; PERF.labels=PERF.labels*0.9+(p2-p1)*0.1; PERF.layers=PERF.layers*0.9+(p3-p2)*0.1; PERF.frame=PERF.frame*0.9+dt*0.1;
@@ -4050,7 +4051,7 @@ const RELIEF_FAR=9.0;                            // усиление свето�
 const NEAR_ZOOM=[4.6, 5.6];                      // плавный переход от текстур глобуса к ближним тайлам
 const DRAPE_ZOOM=5.6;                            // с этого зума линии и зоны «ложатся» на рельеф
 const GLOBE_MAX_ZOOM=10.5;                       // ≈ 200 км над поверхностью
-const GL3={ man:null, tex:null, gpu:null, pending:false, failed:false, cloudsLive:false, cloudLevels:[0.1,0.8] };
+const GL3={ man:null, tex:null, gpu:null, pending:false, failed:false, cloudsLive:false, cloudLevels:[0.1,0.8], cloudBitmap:null, cloudPending:false, cloudLoaded:false };
 const EARTH_U={};                                // униформы текущего кадра: общие для дальнего и ближнего слоя
 
 function photoGlobe(){ return S.view==='globe' && !!GL3.tex; }
@@ -4101,16 +4102,13 @@ function fetchBitmap(url){
 async function loadGlobeAssets(firstSurfaceReady){
   if(GL3.man || GL3.pending || GL3.failed) return; GL3.pending=true;
   try{
-    const [man,live]=await Promise.all([
-      fetch('globe/globe.json',{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error('globe.json '+r.status); return r.json(); }),
-      fetch('clouds/latest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)
-    ]);
-    GL3.man=man; GL3.cloudsLive=!!(live && live.files);
-    GL3.cloudLevels=(GL3.cloudsLive ? live.levels : man.cloudLevels) || [0.1,0.8];
-    const url=(kind,w)=> kind==='clouds' && GL3.cloudsLive && live.files[w] ? 'clouds/'+live.files[w] : 'globe/'+man.textures[kind][w];
+    const man=await fetch('globe/globe.json',{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error('globe.json '+r.status); return r.json(); });
+    GL3.man=man;
+    if(S.clouds) void loadGlobeClouds();
+    const url=(kind,w)=>'globe/'+man.textures[kind][w];
     const tiers=globeTiers();
     for(let k=0;k<tiers.length;k++){
-      const t=tiers[k], kinds=['color','relief','night','clouds'], prev=GL3.tex;
+      const t=tiers[k], kinds=['color','relief','night'], prev=GL3.tex;
       if(t.lazy) while(!needTex4096()) await new Promise(r=>setTimeout(r,500));
       // текстура того же размера не качается заново: если прежний уровень уже на видеокарте, она там и остаётся (null),
       // если ещё нет — переходит её ImageBitmap. Решать — после загрузки остальных: пока они качались, прежний уровень мог
@@ -4121,7 +4119,7 @@ async function loadGlobeAssets(firstSurfaceReady){
       const bm=kinds.map((kind,i)=> same(kind) ? (onGpu ? null : prev[kind]) : got[i]);
       if(prev && !onGpu) kinds.forEach(kind=>{ if(!same(kind) && prev[kind] && prev[kind].close) prev[kind].close(); });   // прежний уровень так и не попал на видеокарту
       // новый объект: EarthLayer заменит все текстуры в одном кадре, прежние живут до замены — без мигания
-      GL3.tex={id:k, w:t, color:bm[0], relief:bm[1], night:bm[2], clouds:bm[3]};
+      GL3.tex={id:k, w:t, color:bm[0], relief:bm[1], night:bm[2]};
       if(k===0){ geoCache=null; updateSpace(); renderFoot(); firstSurfaceReady(); await new Promise(r=>setTimeout(r,1200)); }
     }
   }catch(e){
@@ -4132,21 +4130,51 @@ async function loadGlobeAssets(firstSurfaceReady){
   GL3.pending=false;
 }
 /* текстуры создаются один раз на видеокарте; ImageBitmap после загрузки освобождается */
+async function loadGlobeClouds(){
+  if(!GL3.man || GL3.cloudPending || GL3.cloudLoaded) return;
+  GL3.cloudPending=true;
+  const man=GL3.man, width=isMobileGPU() || navigator.connection?.saveData ? 1024 : 2048;
+  try{
+    const live=await fetch('clouds/latest.json',{cache:'reload'}).then(r=>r.ok?r.json():null).catch(()=>null);
+    const file=live?.files?.[width];
+    if(typeof file==='string' && /^clouds-\d+\.\d{4}-\d{2}-\d{2}\.jpg$/.test(file)){
+      GL3.cloudBitmap=await fetchBitmap('clouds/'+file).catch(()=>null);
+      GL3.cloudsLive=!!GL3.cloudBitmap;
+    }
+    if(!GL3.cloudBitmap){
+      const backup=man.textures.clouds?.[width];
+      if(backup) GL3.cloudBitmap=await fetchBitmap('globe/'+backup).catch(()=>null);
+    }
+    GL3.cloudLevels=(GL3.cloudsLive ? live?.levels : man.cloudLevels) || [0.1,0.8];
+    GL3.cloudLoaded=!!GL3.cloudBitmap;
+    if(GL3.cloudLoaded) renderFoot();
+  }finally{ GL3.cloudPending=false; }
+}
+
+/* Clouds are optional. A neutral binding keeps the shader complete before their first load. */
 function ensureGpu(device){
   const src=GL3.tex; if(!src) return null;
-  if(GL3.gpu && GL3.gpu.id===src.id) return GL3.gpu;
   const mk=(bmp,srgb)=>{
     const t=device.createTexture({ data:bmp, width:bmp.width, height:bmp.height, format:srgb?'rgba8unorm-srgb':'rgba8unorm',
       mipLevels:device.getMipLevelCount(bmp.width,bmp.height),
       sampler:{ minFilter:'linear', magFilter:'linear', mipmapFilter:'linear', addressModeU:'repeat', addressModeV:'clamp-to-edge', maxAnisotropy:16 } });
     t.generateMipmapsWebGL(); if(bmp.close) bmp.close(); return t;
   };
-  const old=GL3.gpu, nu={id:src.id};
+  const uploadCloud=g=>{
+    if(GL3.cloudBitmap){
+      const cloud=mk(GL3.cloudBitmap,false); GL3.cloudBitmap=null; g.clouds?.destroy(); g.clouds=cloud;
+    }else if(!g.clouds){
+      g.clouds=device.createTexture({data:new Uint8Array([0,0,0,255]), width:1, height:1, format:'rgba8unorm'});
+    }
+    return g;
+  };
+  if(GL3.gpu && GL3.gpu.id===src.id) return uploadCloud(GL3.gpu);
+  const old=GL3.gpu, nu={id:src.id,clouds:GL3.gpu?.clouds};
   // null — та же текстура, что уже на видеокарте; закрытый ImageBitmap (ширина 0) тоже не заменяет рабочую текстуру
-  for(const k of ['color','relief','night','clouds']) nu[k]=src[k] && src[k].width>0 ? mk(src[k],k==='color') : old[k];
-  if(old) for(const k of ['color','relief','night','clouds']) if(nu[k]!==old[k]) old[k].destroy();
+  for(const k of ['color','relief','night']) nu[k]=src[k] && src[k].width>0 ? mk(src[k],k==='color') : old?.[k];
+  if(old) for(const k of ['color','relief','night']) if(nu[k]!==old[k]) old[k].destroy();
   GL3.gpu=nu;
-  return GL3.gpu;
+  return uploadCloud(nu);
 }
 
 const EARTH_UBO=`layout(std140) uniform earthUniforms {
@@ -4358,6 +4386,8 @@ class EarthShading extends deck.LayerExtension {
 }
 EarthShading.extensionName='EarthShading';
 const EARTH_SHADING=new EarthShading(), TERRAIN_EXT=new deck._TerrainExtension();
+// Different IDs make deck.gl initialize TerrainExtension when a flat overlay switches to draping.
+const drapeProps=id=>({id:id+'-drape',extensions:[TERRAIN_EXT],terrainDrawMode:'drape'});
 
 /* тайлы рельефа: Terrarium PNG -> регулярная сетка с «юбками» по краям (без воркера loaders.gl: он грузится с unpkg, запрещённого CSP).
    Вода и низины ниже нуля — на уровне моря (их рисует шейдер воды), высоты — с преувеличением RELIEF_EXAG.
@@ -4417,6 +4447,18 @@ const TILE_WAIT=110, TILE_RETRY=[700,1600,3200,6000];
 function waitAbortable(ms, signal){
   return new Promise((res,rej)=>{ const ab=()=>rej(new DOMException('Aborted','AbortError'));
     if(signal && signal.aborted) return ab(); const t=setTimeout(res,ms); if(signal) signal.addEventListener('abort',()=>{ clearTimeout(t); ab(); },{once:true}); });
+}
+const getMapTile=({index:{z,x,y},signal})=>tileBitmap('tiles/img/'+z+'/'+x+'/'+y+'.jpg',signal);
+function renderMapTile(props){
+  if(!props.data) return null;
+  const {west,south,east,north}=props.tile.bbox;
+  return new deck.BitmapLayer(props,{data:null, image:props.data, bounds:[west,south,east,north]});
+}
+function mapDetailLayer(){
+  return new deck.TileLayer({
+    id:'map-detail', tileSize:256, minZoom:3, maxZoom:9, maxRequests:8, maxCacheSize:64,
+    getTileData:getMapTile, renderSubLayers:renderMapTile
+  });
 }
 async function tileBitmap(u, signal, opts){
   for(let k=0;;k++){
@@ -4571,7 +4613,7 @@ function earthLayers(tm){
   Object.assign(EARTH_U, { sunDir:unitFromLngLat(ss.lon,ss.lat), lit:S.night?1:0, camPos:vp?vp.cameraPosition.slice(0,3):[0,0,4096],
     reliefK:RELIEF_FAR, nearGain:nc.gain, slopeMax:(m && m.slopeMax) || 1, nearBias:nc.bias,
     // облака ~10 км/пиксель: с масштаба 3,6 тают и к 4,8 исчезают — дальше они только размытые пятна; можно выключить в «Слоях»
-    cloudAmt: S.clouds ? 1-Math.max(0,Math.min(1,(S.vs.zoom-3.6)/1.2)) : 0,
+    cloudAmt: S.clouds && GL3.cloudLoaded ? 1-Math.max(0,Math.min(1,(S.vs.zoom-3.6)/1.2)) : 0,
     sink: fade>0 ? 3200 : 0, nightGain:1.9, zoom:S.vs.zoom, exposure:1.12, nightAmb:nightAmb(), cloudLo:GL3.cloudLevels[0], cloudHi:GL3.cloudLevels[1] });
   // ближние тайлы готовы и закрывают экран — сферу глобуса под ними не рисуем: её шейдер считает каждый пиксель экрана
   const det=fade>0 && deckgl && deckgl.layerManager ? deckgl.layerManager.getLayers().find(l=>l.id==='near-terrain-tiles') : null;
@@ -5752,7 +5794,7 @@ function init(){
   { let v=50; try{ const x=+localStorage.getItem('rassvet.nightLevel'); if(localStorage.getItem('rassvet.nightLevel')!=null && x>=0 && x<=100) v=x; }catch(e){} setNightLevel(v); }
   $('#nightLevel').oninput=e=>setNightLevel(+e.target.value);
   document.querySelectorAll('#nightMarks button').forEach(b=>b.onclick=()=>setNightLevel(+b.dataset.v));
-  $('#tClouds').onchange=e=>{ S.clouds=e.target.checked; };
+  $('#tClouds').onchange=e=>{ S.clouds=e.target.checked; if(S.clouds) void loadGlobeClouds(); };
   $('#tTails').onchange=e=>{ S.tails=e.target.checked; };
   // язык, «Надо мной», меню «ещё» на телефоне
   $('#btnLang').onclick=()=>{ setLang(LANG==='ru'?'en':'ru'); $('#tools').classList.remove('open'); };

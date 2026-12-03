@@ -5,6 +5,9 @@ What changes on the page and in the repository. Dates are UTC.
 
 ## Не выпущено / Unreleased
 
+- Облака по умолчанию выключены. При включении отсутствующий свежий снимок заменяется запасным и не мешает загрузке Земли. При приближении в 2D теперь подгружаются детальные спутниковые снимки.
+- Clouds are opt-in. A missing live cloud image falls back without blocking the Earth surface. Zooming in on the 2D map now loads detailed satellite imagery.
+
 - В хронологию добавлено сообщение о третьем серийном пуске «Рассвета». Новая партия появится на глобусе после публикации привязанных к аппаратам орбит. Обновлены элементы 30 спутников предыдущих партий.
 - Added the third serial Rassvet launch announcement to the timeline. The new batch awaits identified orbital elements; refreshed elements for 30 spacecraft from earlier batches.
 

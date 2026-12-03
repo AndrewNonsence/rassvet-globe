@@ -56,3 +56,35 @@ test('a GLB failure still offers the schematic in the open dialog', async () => 
   await active.complete;
   assert.deepEqual(active.displayed, ['schematic']);
 });
+
+test('clouds start off and a stale live image falls back without blocking the globe', async () => {
+  const script = html.match(/async function loadGlobeClouds\(\)\{[\s\S]*?\n\}/)[0];
+  const GL3 = {man:{textures:{clouds:{2048:'fallback.jpg'}},cloudLevels:[0.2,0.7]}};
+  const calls = [];
+  const fallback = {};
+  const load = vm.runInNewContext('(' + script + ')', {
+    GL3, navigator:{}, isMobileGPU:()=>false, renderFoot(){},
+    fetch:async u=>{calls.push(u); return {ok:true,json:async()=>({files:{2048:'clouds-2048.2026-12-01.jpg'}})};},
+    fetchBitmap:async u=>{calls.push(u); if(u.startsWith('clouds/')) throw Error('404'); return fallback;}
+  });
+  assert.match(html,/id="tClouds">/);
+  assert.match(html,/tails: true, clouds: false,/);
+  const surface=html.match(/async function loadGlobeAssets\(firstSurfaceReady\)\{[\s\S]*?\n\}/)[0];
+  assert.doesNotMatch(surface,/fetch\(['"]clouds\//);
+  await load();
+  assert.deepEqual(calls,['clouds/latest.json','clouds/clouds-2048.2026-12-01.jpg','globe/fallback.jpg']);
+  assert.equal(GL3.cloudBitmap,fallback);
+  assert.equal(GL3.cloudsLive,false);
+  assert.equal(GL3.cloudLoaded,true);
+  assert.equal(GL3.cloudPending,false);
+});
+
+test('draped overlays have new layer IDs so the terrain effect is initialized', () => {
+  const script=html.match(/const drapeProps=id=>.*?;\n/)[0];
+  const extension={};
+  const props=vm.runInNewContext(script+'drapeProps',{TERRAIN_EXT:extension});
+  assert.equal(props('admin').id,'admin-drape');
+  assert.equal(props('zones-bmp').terrainDrawMode,'drape');
+  assert.equal(props('zones-bmp').extensions[0],extension);
+  assert.match(html,/zoneBitmapLayer\.clone\(drapeProps\(zoneBitmapLayer\.id\)\)/);
+});

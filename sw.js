@@ -1,7 +1,7 @@
 /* Офлайн-оболочка трекера. Версии обязательных библиотек сверяются с HTML в tests/test_sw.cjs. */
 const BASE = new URL(self.registration.scope);
 const PREFIX = BASE.pathname === '/' ? 'rassvet-v' : 'rassvet@' + BASE.pathname + '-v';
-const VERSION = PREFIX + '7';
+const VERSION = PREFIX + '8';
 const SHELL = VERSION + '-shell';
 const STATIC = VERSION + '-static';
 const CORE = [
@@ -63,6 +63,11 @@ async function page(event) {
   catch { return (await cached(SHELL, BASE.href)) || Response.error(); }
 }
 
+async function cloudManifest(event) {
+  try { return await fromNetwork(event, STATIC, event.request); }
+  catch { return (await cached(STATIC,event.request)) || Response.error(); }
+}
+
 async function immutable(event, name) {
   return (await cached(name, event.request)) || fromNetwork(event, name, event.request);
 }
@@ -84,11 +89,12 @@ self.addEventListener('fetch', event => {
   if (path === 'data-health.json') return event.respondWith(fetch(r, {cache: 'no-cache'}));
   if (r.mode === 'navigate' || path.startsWith('tiles/')) return;
 
+  if (path === 'clouds/latest.json') return event.respondWith(cloudManifest(event));
   if (CORE.includes(path)) return event.respondWith(immutable(event, SHELL));
   if (/^vendor\/fonts-[\d.]+\/(?:fonts\.css|files\/[\w-]+\.woff2)$/.test(path) ||
       /^globe\/[\w-]+\.[a-f0-9]{10}\.(?:webp|jpg)$/.test(path) || HASHED_DATA.test(path))
     return event.respondWith(immutable(event, STATIC));
-  if (ICONS.has(path) || path === 'globe/globe.json' || path === 'clouds/latest.json' ||
+  if (ICONS.has(path) || path === 'globe/globe.json' ||
       /^clouds\/clouds-\d+\.[\d-]+\.jpg$/.test(path) || /^models\/(?:[\w-]+\/)*[\w-]+\.glb$/.test(path))
     return event.respondWith(refresh(event));
 });
