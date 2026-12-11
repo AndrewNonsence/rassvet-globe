@@ -5,6 +5,9 @@ What changes on the page and in the repository. Dates are UTC.
 
 ## Не выпущено / Unreleased
 
+- В хронологии и на глобусе добавлены траектории всех 16 аппаратов третьей серийной партии «Рассвета» (2026-275). Партию можно выбрать отдельно. Орбитальные элементы OMM взяты из [CelesTrak](https://celestrak.org/NORAD/elements/gp.php?INTDES=2026-275&FORMAT=JSON); наличие орбиты не означает, что спутник оказывает услуги связи.
+- Added tracks for all 16 satellites from Rassvet’s third serial batch (2026-275). Select the batch in the timeline to view it separately. The OMM orbital elements come from [CelesTrak](https://celestrak.org/NORAD/elements/gp.php?INTDES=2026-275&FORMAT=JSON); an orbit does not imply active broadband service.
+
 - Облака по умолчанию выключены. При включении отсутствующий свежий снимок заменяется запасным и не мешает загрузке Земли. При приближении в 2D теперь подгружаются детальные спутниковые снимки.
 - Clouds are opt-in. A missing live cloud image falls back without blocking the Earth surface. Zooming in on the 2D map now loads detailed satellite imagery.
 
