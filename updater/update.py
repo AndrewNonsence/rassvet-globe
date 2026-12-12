@@ -695,14 +695,19 @@ def publish_news_images(news, cfg, ua, out_dir):
     return got
 
 
-def publish_moon(static_dir, out):
-    """Copy the lunar viewer and its local terrain before linking the new tracker page."""
-    groups = {"moon": {".js", ".css"}, "assets/moon/terrain": {".jpg", ".bin", ".json"}}
+def publish_scene_assets(static_dir, out):
+    """Publish only the viewer's runtime assets before linking the new tracker page."""
+    groups = {"moon": {".js", ".css"}, "assets/moon/terrain": {".jpg", ".bin", ".json"},
+              "assets/earth": {".webp"}, "assets/sky": {".webp", ".bin"}}
     for rel, extensions in groups.items():
         directory = os.path.join(static_dir, rel)
         if not os.path.isdir(directory):
             continue
         for name in os.listdir(directory):
+            if rel == "assets/sky" and name not in ("milky-way.webp", "hyg41.bin"):
+                continue
+            if rel == "assets/earth" and not re.fullmatch(r"bm1-(?:8-[0-7]-[0-3]|16-(?:[0-9]|1[0-5])-[0-7])\.webp", name):
+                continue
             src = os.path.join(directory, name)
             if os.path.splitext(name)[1] not in extensions or not os.path.isfile(src):
                 continue
@@ -1258,7 +1263,7 @@ def run_once(args, cfg):
     page = externalize(page, args.out)
     raw = page.encode("utf-8")
     compressed = gzip.compress(raw, 9, mtime=0)
-    publish_moon(args.static, args.out)
+    publish_scene_assets(args.static, args.out)
     atomic_write(os.path.join(args.out, "index.html"), raw)
     atomic_write(os.path.join(args.out, "index.html.gz"), compressed)
     atomic_write(os.path.join(args.out, "data-health.json"), json_text(health))

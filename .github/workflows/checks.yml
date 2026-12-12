@@ -20,6 +20,8 @@ jobs:
           node --test tests/test_moon_elevation.cjs tests/test_moon_atlas.cjs tests/test_moon_names.cjs
           node tests/test_interface.cjs index.html
           node tests/test_tracker_loading.cjs index.html
+          node tests/test_globe_assets.cjs index.html
+          node tests/test_orbit_scale.cjs index.html
           python3 -B scripts/catalog/check_catalog.py index.html
       - name: History check
         run: |

@@ -31,6 +31,16 @@ overhead right now and work out how it all works — no sign-up, nothing to inst
 Positions are computed right in the browser with the SGP4 model — no computing server, no analytics,
 no CDN. An orbit snapshot is embedded in the page, so the site works right after `git clone`.
 
+### Version 1.16.0 — from Earth’s dawn to lunar craters
+
+Open **Ambient view** and use the compass to follow sunrise, fly above the Himalayas or watch Earth rise over the Moon. Drag to take control. The orbital altitude scale in View lets you compare low Earth orbits with navigation satellites.
+
+![Following sunrise against the Milky Way](docs/screenshots/dawn.png)
+
+Open the ISS, select Zvezda, then choose **Isolate part** and **Fly around model**. Fourteen modules have close-ups with NASA textures. When data saving is on, tap HD to load the selected module. Append `?model=25544&part=zvezda` to the tracker URL to open it directly.
+
+[Lunar globe](docs/screenshots/moon-orbit.png) · [Zvezda close-up](docs/screenshots/craft-solo.png)
+
 > [!NOTE]
 > Unofficial project, not affiliated with Bureau 1440. Rassvet details are collected from public
 > sources; every fact links to its source in the satellite card.

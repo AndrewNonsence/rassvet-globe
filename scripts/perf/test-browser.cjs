@@ -7,7 +7,7 @@ const {setTimeout: sleep} = require('node:timers/promises');
 
 async function withTestBrowser(executable, args, run, timeoutMs = 600000) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rassvet-browser-test-'));
-  let child, timer, onInterrupt, onTerminate;
+  let child, timer, onInterrupt, onTerminate, browserSocket;
   const alive = () => child?.pid && child.exitCode === null && child.signalCode === null;
   function stop() {
     if (!alive()) return;
@@ -35,8 +35,14 @@ async function withTestBrowser(executable, args, run, timeoutMs = 600000) {
       const portFile = path.join(profile, 'DevToolsActivePort');
       for (let attempt=0; attempt<120 && alive(); attempt++) {
         if (fs.existsSync(portFile)) {
-          const port = Number(fs.readFileSync(portFile, 'utf8').split(/\r?\n/)[0]);
-          if (port > 0 && port <= 65535) return run(port);
+          const [portText, endpoint] = fs.readFileSync(portFile, 'utf8').split(/\r?\n/);
+          const port = Number(portText);
+          if (port > 0 && port <= 65535) {
+            if (/^\/devtools\/browser\/[a-f0-9-]+$/i.test(endpoint)) {
+              browserSocket = 'ws://127.0.0.1:' + port + endpoint;
+            }
+            return run(port);
+          }
         }
         await sleep(250);
       }
@@ -46,10 +52,19 @@ async function withTestBrowser(executable, args, run, timeoutMs = 600000) {
   } finally {
     clearTimeout(timer);
     try {
+      // Let Chrome flush its GPU cache and close its own subprocesses first.
+      if (alive() && browserSocket && typeof WebSocket === 'function') {
+        const ws = new WebSocket(browserSocket);
+        ws.onopen = () => ws.send(JSON.stringify({id:1,method:'Browser.close'}));
+        for (let attempt=0; attempt<50 && alive(); attempt++) await sleep(100);
+        ws.close();
+      }
       stop();
-      for (let attempt=0; attempt<40 && alive(); attempt++) await sleep(100);
+      for (let attempt=0; attempt<150 && alive(); attempt++) await sleep(100);
       if (alive()) throw new Error('Test browser did not exit');
-      fs.rmSync(profile, {recursive:true, force:true, maxRetries:5, retryDelay:200});
+      // On Windows GPU cache handles can outlive the browser process briefly.
+      // Use asynchronous removal so the filesystem can retry locked entries.
+      await fs.promises.rm(profile, {recursive:true, force:true, maxRetries:8, retryDelay:300});
     } finally {
       process.removeListener('exit', stop);
       if (onInterrupt) process.removeListener('SIGINT', onInterrupt);

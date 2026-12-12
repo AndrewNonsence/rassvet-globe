@@ -94,6 +94,8 @@ export function cover(view){
 
 export function createAtlas({gl,overview,readTexture,makeMesh,freeMesh,drawMesh,heightAt,elevation,signal,redraw}){
   const textures=new Map(), meshes=new Map(), active=new Set(), retryAt=new Map();
+  let batch=new AbortController();
+  signal.addEventListener('abort',()=>batch.abort(),{once:true});
   let serial=0, wanted=[], route, stale=false, lastLevel=3, coverage=0;
   let retryTimer=0, textured=new Set(), visible=new Set();
   let previousView=null, leaves=[];
@@ -122,14 +124,15 @@ export function createAtlas({gl,overview,readTexture,makeMesh,freeMesh,drawMesh,
   function pump(){
     if(stale || signal.aborted) return;
     for(const id of wanted){
-      if(active.size>=4) break;
+      if(active.size>=(globalThis.navigator?.maxTouchPoints?2:4)) break;
       if(active.has(id)||textures.has(id)||(retryAt.get(id)||0)>Date.now()) continue;
       active.add(id);
-      selectRoute().then(root=>readTexture(root+id+'.jpg',signal)).then(tex=>{
-        if(stale || signal.aborted){gl.deleteTexture(tex);return;}
+      const current=batch.signal;
+      selectRoute().then(root=>{current.throwIfAborted();return readTexture(root+id+'.jpg',current);}).then(tex=>{
+        if(stale || current.aborted){gl.deleteTexture(tex);return;}
         textures.set(id,{tex,used:serial}); retryAt.delete(id);
       }).catch(()=>{
-        if(stale || signal.aborted) return;
+        if(stale || current.aborted) return;
         retryAt.set(id,Date.now()+30000);
         if(!retryTimer) retryTimer=setTimeout(()=>{retryTimer=0;redraw();},31000);
       }).finally(()=>{active.delete(id);if(!stale){redraw();pump();}});
@@ -140,7 +143,7 @@ export function createAtlas({gl,overview,readTexture,makeMesh,freeMesh,drawMesh,
     const unused=[...cache.entries()].filter(([id])=>!keep.has(id)).sort((a,b)=>a[1].used-b[1].used);
     for(const [id,v] of unused){if(cache.size<=limit)break;dispose(v);cache.delete(id);}
   }
-  function render(view){
+  function render(view, fallback=overview, fetchTiles=true){
     serial++; select(view);
     const pending=new Set();
     visible=new Set();textured=new Set();
@@ -172,13 +175,13 @@ export function createAtlas({gl,overview,readTexture,makeMesh,freeMesh,drawMesh,
       const scale=source?2**(sourceLevel-t.z):1/(2**t.z);
       const rect=source?[t.x*scale%1,t.y*scale%1,scale,scale]:
         [t.x*scale/2,t.y*scale,scale/2,scale];
-      drawMesh({mesh:geometry.mesh,texture:source?.tex||overview},0,rect);
+      drawMesh({mesh:geometry.mesh,texture:source?.tex||fallback},0,rect);
       if(t.z<=3 || sourceLevel===t.z)complete++;
       if(view.lat<=t.north && view.lat>=t.north-t.step && view.lon>=t.west && view.lon<=t.west+t.step){
         lastLevel=Math.max(3,sourceLevel);
       }
     }
-    wanted=[...pending];pump();
+    wanted=fetchTiles?[...pending]:[];pump();
     coverage=complete/Math.max(1,leaves.length);
     evict(textures,textured,96,v=>gl.deleteTexture(v.tex));
     evict(meshes,visible,100,v=>freeMesh(v.mesh));
@@ -189,5 +192,10 @@ export function createAtlas({gl,overview,readTexture,makeMesh,freeMesh,drawMesh,
     textures.forEach(v=>gl.deleteTexture(v.tex));meshes.forEach(v=>freeMesh(v.mesh));
     textures.clear();meshes.clear();wanted=[];leaves=[];previousView=null;
   }
-  return {render,destroy,suspend(){wanted=[];},get coverage(){return coverage;}};
+  return {render,destroy,suspend(){
+    wanted=[]; clearTimeout(retryTimer);retryTimer=0;
+    if(active.size && !signal.aborted && !batch.signal.aborted){
+      batch.abort(); batch=new AbortController();
+    }
+  },get coverage(){return coverage;}};
 }

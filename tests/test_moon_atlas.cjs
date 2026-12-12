@@ -7,6 +7,30 @@ const root = path.resolve(__dirname, '..');
 const atlasPath = ['web/static/moon/atlas.js', 'moon/atlas.js']
   .map(p => path.join(root, p)).find(p => fs.existsSync(p));
 const atlas = import(pathToFileURL(atlasPath).href);
+test('lunar flights remain bounded, use the short turn and default to orbit', async()=>{
+  const {flightPose,interpolate}=await import(pathToFileURL(path.join(path.dirname(atlasPath),'flight.js')).href);
+  for(const name of ['orbit','far','shadow','rise']){
+    for(let i=0;i<1000;i+=3){
+      const pose=flightPose(name,i,.46);
+      assert(Math.abs(pose.lat)<90 && Math.abs(pose.lon)<=180);
+      assert(pose.tilt>=0 && pose.tilt<=72 && pose.range>=1000);
+      assert.equal(!!pose.earth,name==='rise');
+    }
+  }
+  const base=flightPose('orbit',0,1);
+  assert.deepEqual(flightPose('__proto__',0,1),base);
+  const mid=interpolate({...base,lon:179},{...base,lon:-179},.5);
+  assert.equal(Math.abs(mid.lon),180);
+  const rise=flightPose('rise',0,1);
+  assert.deepEqual(interpolate(base,rise,1),rise);
+  assert.deepEqual(interpolate(rise,base,1),base);
+  for(const size of [2048,4096,'rise']){
+    const file=path.resolve(path.dirname(atlasPath),'../assets/moon/terrain/lola-slope-v1-'+size+'.jpg');
+    const data=fs.readFileSync(file);
+    assert.equal(data.readUInt16BE(0),0xffd8);
+    assert(data.length<=(size===4096?4000000:size==='rise'?2000000:1000000));
+  }
+});
 const R = 1737.4, rad = Math.PI / 180;
 const scale = (a, k) => a.map(v => v * k);
 const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
@@ -95,6 +119,9 @@ test('stable crater and landing views reach full coverage and release the cache'
     elevation: {revision: 0}, signal: abort.signal, redraw() {}
   });
   const view = {};
+  renderer.render(camera(-43.31,-11.36,132.2,18,0),{},false);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(requests.size,0,'no WAC tiles in data saver mode');
   for (const next of [camera(-43.31,-11.36,132.2,18,0), camera(-45.4561,177.5885,62,18,0),
     camera(85,175,85,48,20)]) {
     Object.assign(view,next);

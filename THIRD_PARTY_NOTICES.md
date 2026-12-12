@@ -8,6 +8,12 @@ The project's own code and documentation are MIT-licensed (see [LICENSE](LICENSE
 third-party libraries, fonts, imagery and data shipped in this repository or embedded in the page,
 with their versions, licenses and attribution.
 
+## Земля и звёздный фон / Earth and sky
+
+- `assets/earth/bm1-*.webp` — NASA Earth Observatory, Blue Marble NG, July 2004. The same day mosaic identified in `globe/globe.json` was resized and tiled with `scripts/globe/build_earth_detail.cjs`.
+- `assets/sky/milky-way.webp` — [ESO/S. Brunier](https://www.eso.org/public/images/eso0932a/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped, resized, median-filtered and encoded as WebP. The viewer rotates and dims the photograph.
+- `assets/sky/hyg41.bin` — [HYG 4.1, David Nash / Astronomy Nexus](https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT), a selected, reprojected and quantized sample. This database extract is distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Sources and processing / Источники и обработка](docs/sky-sources.md).
+
 ## Библиотеки / Libraries (`vendor/`)
 
 | Компонент / Component | Версия / Version | Лицензия / License | Путь / Path | SHA-256 |
@@ -84,8 +90,12 @@ this project.
 
 Изменения: модель МКС разделена на 53 части по узлам исходника; в общем виде мелкие детали (поручни, разъёмы,
 наклейки) и текстуры убраны, части окрашены однотонно, нормали убраны, сетка упрощена с 2,7 млн до 45 772
-треугольников; подробные версии 48 частей (`models/iss/`) — с деталями, до 7000 треугольников каждая
-(`scripts/models/build-iss-parts.mjs`). Terra, Swift, OCO-2, Hinode и MMS разделены на части по названиям
+треугольников. Подробные версии 48 частей (`models/iss/`) содержат до 7000 треугольников каждая
+(`scripts/models/build-iss-parts.mjs`). При просмотре трекер добавляет условную сетку солнечных элементов МКС.
+Для крупных планов 14 модулей той же модели NASA IGOAL (`models/iss/hd/*.glb`, `scripts/models/iss-closeups.mjs`)
+сохранены нормали и уменьшенные цветовые текстуры JPEG и PNG до 768 пикселей. Геометрия упрощена и квантована.
+Параметры блеска и шероховатости подобраны для визуализации.
+Terra, Swift, OCO-2, Hinode и MMS разделены на части по названиям
 материалов исходника, текстуры, нормали и сжатие Draco убраны, сетка упрощена до 10–29 тыс. треугольников, панели перед упрощением сшиты
 (`scripts/models/parts-by-material.mjs`). Hubble: текстуры уменьшены до 1024 px и пересжаты в WebP.
 Везде применено квантование. Инструмент — [gltf-transform](https://gltf-transform.dev/) 4.5.1 (MIT), команды —
@@ -95,8 +105,12 @@ NASA не одобряет и не поддерживает этот проек�
 
 Changes: the ISS model was split into 53 parts along the original's nodes; the overview drops small details
 (handrails, connectors, decals) and textures, uses flat colours, has no normals and is simplified from 2.7 million
-to 45,772 triangles; detailed versions of 48 parts (`models/iss/`) keep the details, up to 7,000 triangles each
-(`scripts/models/build-iss-parts.mjs`). Terra, Swift, OCO-2, Hinode and MMS were split into parts by the
+to 45,772 triangles. Detailed versions of 48 parts (`models/iss/`) have up to 7,000 triangles each
+(`scripts/models/build-iss-parts.mjs`). The viewer adds an illustrative cell pattern to the ISS solar arrays.
+Close-ups of 14 modules from the same NASA IGOAL model (`models/iss/hd/*.glb`, `scripts/models/iss-closeups.mjs`)
+retain normals and colour textures resized to JPEG and PNG at up to 768 pixels. Geometry was simplified and quantised.
+Metallic and roughness values are illustrative.
+Terra, Swift, OCO-2, Hinode and MMS were split into parts by the
 original's material names, with textures, normals and Draco compression removed and meshes simplified to
 10,000–29,000 triangles after stitching the panels (`scripts/models/parts-by-material.mjs`). Hubble: textures reduced to 1024 px and re-encoded
 as WebP. Everything is quantised. Tool: gltf-transform 4.5.1 (MIT); the commands are in the README section on
@@ -153,7 +167,9 @@ Sources the page can use but which are not shipped in this repository:
 
 Названия, типы, координаты и размеры деталей рельефа взяты из справочника Международного астрономического союза, который ведёт Геологическая служба США. The feature identification layer uses approved names and centre points from the IAU Working Group for Planetary System Nomenclature and USGS Astrogeology. [Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/) · [Lunar dataset](https://planetarynames.wr.usgs.gov/GIS_Downloads)
 
-Снимки глобуса взяты из мозаики широкоугольной камеры LROC на борту Lunar Reconnaissance Orbiter. Обзорная карта и подробные фрагменты используют один набор снимков NASA Trek. Авторы мозаики — NASA, GSFC, Arizona State University и команда LROC. [LROC WAC Global Morphologic Map](https://data.lroc.im-ldi.com/lroc/view_rdr/WAC_GLOBAL/) · [NASA Moon Trek](https://trek.nasa.gov/moon/)
+Для общего вида Луны используется карта LROC из [NASA CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/) (NASA/GSFC/Arizona State University). Карты склонов `lola-slope-v1-*.jpg` рассчитаны по данным высот LRO LOLA Science Team из того же набора. Направление света и композиция «Восход Земли» выбраны для демонстрации рельефа. В этой сцене Земля показана крупнее, чем при наблюдении с Луны.
+
+При приближении в атласе используются мозаика широкоугольной камеры LROC и подробные фрагменты NASA Trek. Авторы мозаики — NASA, GSFC, Arizona State University и команда LROC. [LROC WAC Global Morphologic Map](https://data.lroc.im-ldi.com/lroc/view_rdr/WAC_GLOBAL/) · [NASA Moon Trek](https://trek.nasa.gov/moon/)
 
 The global terrain uses gridded heights from the LRO Lunar Orbiter Laser Altimeter team, distributed by NASA Goddard. The tile manifest records the source file, checksum, grid spacing and compression error. [NASA CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/) · [Global elevation tile manifest](assets/moon/terrain/dem-atlas.json)
 

@@ -134,6 +134,17 @@ def check_models(reg, seen, root):
                     E(f"подробная часть {x['id']}: расширения, требующие WebAssembly")
                 if ds["parts"] != [x["id"]]:
                     E(f"подробная часть {x['id']}: в файле части {ds['parts']}")
+                hd = os.path.join(root, m["detailDir"], "hd", x["id"] + ".glb")
+                if os.path.isfile(hd):
+                    hs = glb_stats(hd)
+                    if not hs:
+                        E(f"крупный план {x['id']}: не GLB")
+                        continue
+                    total += hs["bytes"]
+                    if hs["bytes"] > MODEL_MAX_BYTES or hs["triangles"] > 21000:
+                        E(f"крупный план {x['id']}: превышен лимит размера или числа треугольников")
+                    if hs["parts"] != [x["id"]] or set(hs["required"]) - MODEL_EXT_OK:
+                        E(f"крупный план {x['id']}: неверный узел или неподдерживаемые расширения")
         for x in m.get("markers", []):
             pos = x.get("pos") or []
             pts = pos if pos and isinstance(pos[0], list) else [pos]

@@ -1,5 +1,5 @@
 /* LRO lunar surface viewer. Assets are loaded only when create() is called. */
-import {createAtlas} from './atlas.js';
+import {createAtlas} from './atlas.js?atlas=3';
 import './elevation.js';
 (() => {
   'use strict';
@@ -56,30 +56,73 @@ import './elevation.js';
         attribute vec3 position, normal;
         attribute vec2 texCoord;
         uniform vec3 eye, right, up, forward, light;
-        uniform vec4 projection;
+        uniform vec4 projection, earth;
         varying vec2 uv;
+        varying vec3 sphere, surface;
         varying float illumination;
         void main(){
+          sphere=normalize(position);
+          surface=normal;
+          uv=texCoord;
+          illumination=max(0.0,dot(normal,light));
+          if(earth.z>0.0){
+            gl_Position=vec4(earth.xy+sphere.xy*earth.zw,-sphere.z*0.9,1.0);
+            return;
+          }
           vec3 delta = position-eye;
           float z = dot(delta,forward);
           gl_Position=vec4(dot(delta,right)*projection.x,dot(delta,up)*projection.y,
                            z*projection.z+projection.w,z);
-          uv=texCoord;
-          illumination=max(0.0,dot(normal,light));
         }`);
       stage(gl.FRAGMENT_SHADER,`
         precision highp float;
-        uniform sampler2D colorMap;
-        uniform vec4 uvRect;
+        uniform sampler2D colorMap, slopeMap, detailMap;
+        uniform vec4 uvRect, earth;
+        uniform vec3 light;
+        uniform float globeLight, relief, detailMix;
         uniform float local;
         uniform float gamma;
         varying vec2 uv;
+        varying vec3 sphere, surface;
         varying float illumination;
         void main(){
           vec3 color=texture2D(colorMap,uvRect.xy+uv*uvRect.zw).rgb;
-          float light=mix(0.32+0.86*illumination,0.86+0.17*illumination,local);
+          if(earth.z>0.0){
+            vec3 n=normalize(sphere);
+            float clouds=smoothstep(.15,.83,texture2D(slopeMap,uv).r);
+            vec3 day=mix(color*1.35,vec3(1.),clouds);
+            float sun=dot(n,normalize(vec3(-.84,.35,.32)));
+            day=mix(vec3(.012,.026,.057),day,smoothstep(-.06,.5,sun));
+            day+=vec3(.18,.46,.85)*pow(1.-clamp(n.z,0.,1.),2.)*(.25+.75*smoothstep(-.4,.15,sun));
+            gl_FragColor=vec4(day,1.);
+            return;
+          }
+          if(globeLight>0.0){
+            vec3 r=normalize(sphere);
+            vec3 east=normalize(vec3(r.z,0.,-r.x)+vec3(1.e-7,0.,0.));
+            vec2 slope=(texture2D(slopeMap,uv).rg*255.-128.)/290.;
+            if(detailMix>0.){
+              vec2 pos=(uv*vec2(360.,180.)-vec2(252.,50.))/64.;
+              vec2 edge=min(pos,1.-pos);
+              float blend=smoothstep(.01,.12,min(edge.x,edge.y))*detailMix;
+              vec2 detail=(texture2D(detailMap,pos).rg*255.-128.)/290.;
+              slope=mix(slope,detail,blend);
+            }
+            vec3 reliefNormal=normalize(r+1.48*(slope.x*east+slope.y*cross(r,east)));
+            vec3 n=normalize(mix(surface,reliefNormal,relief));
+            float incidence=dot(n,light);
+            float horizon=dot(r,light);
+            float direct=pow(max(incidence,0.),.49)*smoothstep(-.078,.04,horizon);
+            float rock=clamp((color.r-.735)*1.32+.755,.04,1.);
+            vec3 ash=rock*vec3(1.02,1.,.98);
+            vec3 shade=vec3(.036,.054,.09)*rock;
+            vec3 lit=ash*(.072+1.025*direct)+shade;
+            gl_FragColor=vec4(mix(ash*(.37+.78*direct),lit,globeLight),1.);
+            return;
+          }
+          float shading=mix(0.32+0.86*illumination,0.86+0.17*illumination,local);
           float edge=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
-          gl_FragColor=vec4(pow(color*light,vec3(gamma)),mix(1.0,smoothstep(0.0,0.075,edge),local));
+          gl_FragColor=vec4(pow(color*shading,vec3(gamma)),mix(1.0,smoothstep(0.0,0.075,edge),local));
         }`);
       gl.linkProgram(p);
       if (!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
@@ -163,6 +206,10 @@ import './elevation.js';
     const abort=new AbortController(), signal=abort.signal;
     const meshes=[], textures=[];
     const resources={};
+    const mobile=matchMedia('(pointer:coarse)').matches || navigator.deviceMemory<=4;
+    const limited=()=>navigator.connection?.saveData || /^(slow-2g|2g|3g)$/.test(navigator.connection?.effectiveType);
+    const maxSize=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    let cinema=null, quality=1, slopeStart=0, detailStart=0;
     const layer=document.createElement('div');
     layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden';
     let paused=false, frame=0, animation=null, markers=[], patch=null, pending=null;
@@ -183,6 +230,30 @@ import './elevation.js';
     }
     async function loadTex(name) {
       const t=await texture(gl,base+name,signal); textures.push(t); return t;
+    }
+    // Load only after the overview is visible. Failure never replaces a usable surface.
+    function optional(key,load){
+      if(resources[key] || resources[key+'Requested'] || paused || document.hidden) return;
+      resources[key+'Requested']=true;
+      load().then(value=>{
+        if(signal.aborted) return;
+        resources[key]=value;
+        if(key==='slope') slopeStart=performance.now();
+        if(key==='rise') detailStart=performance.now();
+        requestDraw();
+      }).catch(()=>{ /* The local colour map and base mesh remain usable. */ });
+    }
+    async function earthTextures(){
+      const maps=options.earthTextures?.() || (await (await fetchChecked(new URL('globe/globe.json',document.baseURI),signal)).json()).textures;
+      return Promise.all(['color','clouds'].map(async name=>{
+        const tex=await texture(gl,new URL('globe/'+maps[name][1024],document.baseURI),signal);
+        textures.push(tex); return tex;
+      }));
+    }
+    function auxiliary(tex,unit=gl.TEXTURE1){
+      gl.activeTexture(unit);
+      gl.bindTexture(gl.TEXTURE_2D,tex);
+      gl.activeTexture(gl.TEXTURE0);
     }
     function heightAt(lat,lon) {
       if (patch && state.range<80 && contains(site,lat,lon)) return siteHeight(patch.heights,site,lat,lon);
@@ -245,7 +316,8 @@ import './elevation.js';
       }
       const rect=canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const ratio=Math.min(window.devicePixelRatio || 1,1.75);
+      const ratio=Math.min(window.devicePixelRatio || 1,mobile?1.5:2,
+        Math.sqrt((mobile?1800000:8400000)*quality/(rect.width*rect.height)));
       const width=Math.max(1,Math.round(rect.width*ratio)), height=Math.max(1,Math.round(rect.height*ratio));
       if (canvas.width!==width || canvas.height!==height) {canvas.width=width; canvas.height=height;}
       gl.viewport(0,0,width,height);
@@ -264,17 +336,49 @@ import './elevation.js';
       const near=Math.max(0.002,state.range*0.004), far=state.range+2.5*R;
       gl.uniform3fv(uni.eye,eye); gl.uniform3fv(uni.right,right);
       gl.uniform3fv(uni.up,up); gl.uniform3fv(uni.forward,forward);
-      gl.uniform3fv(uni.light,unit(add(add(scale(dir,0.6),east,-0.65),north,0.48)));
+      const phase=(cinema?.phase ?? 37)*RAD;
+      const side=cinema?right:east;
+      gl.uniform3fv(uni.light,unit(add(add(scale(dir,Math.cos(phase)),side,-Math.sin(phase)),cinema?heading:north,.115)));
       gl.uniform1f(uni.gamma,1-.27*clamp((state.range-400)/1600,0,1));
       gl.uniform4f(uni.projection,fx,focal,(far+near)/(far-near),-2*far*near/(far-near));
       const detailed=!!patch && state.range<80 && contains(site,state.lat,state.lon);
-      if(!animation) elevation.prepare(state.lat,state.lon,state.range);
+      const close=!cinema && !animation && state.range<1600 && !(detailed && state.range<2);
+      if(!animation) elevation.prepare(state.lat,state.lon,cinema?6500:state.range);
       camera={eye,forward,up,right,fx,fy:focal,width,height,lat:state.lat,lon:state.lon};
+      const fine=cinema?.earth && resources.slope && !mobile && !limited() && quality>=.65;
+      if(fine) optional('rise',()=>loadTex('lola-slope-v1-rise.jpg'));
+      const detailMix=cinema?.earth && resources.rise?clamp((time-detailStart)/700,0,1):0;
+      if(cinema?.earth && resources.rise && detailMix<1) requestDraw();
+      auxiliary(resources.rise || resources.color,gl.TEXTURE2);
+      gl.uniform1f(uni.detailMix,detailMix);
+      if(cinema?.earth){
+        optional('earthMaps',earthTextures);
+        if(resources.earthMaps){
+          const [color,clouds]=resources.earthMaps;
+          auxiliary(clouds);
+          const d=cinema.earth;
+          gl.uniform4f(uni.earth,d.x,d.y,d.size*Math.min(1,height/width),d.size*Math.min(1,width/height));
+          drawMesh({mesh:globe.mesh,texture:color},0);
+          gl.clear(gl.DEPTH_BUFFER_BIT);
+        }
+      }
+      gl.uniform4f(uni.earth,0,0,0,0);
+      if(!limited() && !close && !animation && maxSize>=2048){
+        const size=mobile || maxSize<4096 ? 2048 : 4096;
+        optional('slope',()=>loadTex('lola-slope-v1-'+size+'.jpg'));
+      }
+      const relief=resources.slope?clamp((time-slopeStart)/520,0,1):0;
+      if(resources.slope && relief<1) requestDraw();
+      auxiliary(resources.slope || resources.color);
+      gl.uniform1f(uni.relief,relief);
+      gl.uniform1f(uni.globeLight,cinema?1:.32);
       drawMesh(globe,0);
+      gl.uniform1f(uni.globeLight,0);
       let level=3;
-      if(state.range<1600 && !animation && !(detailed && state.range<2)){
+      if(close){
+        if(!limited()) optional('overview',()=>loadTex('wac-overview.jpg'));
         gl.clear(gl.DEPTH_BUFFER_BIT);
-        level=atlas.render(camera);
+        level=atlas.render(camera,resources.overview,!limited());
       }else atlas.suspend();
       if (detailed) {
         // Draw the independently sampled levels back to front. A narrow
@@ -284,6 +388,9 @@ import './elevation.js';
         gl.clear(gl.DEPTH_BUFFER_BIT); drawMesh(patch,1);
         gl.disable(gl.BLEND);
       }
+      canvas.dataset.relief=String(relief===1);
+      canvas.dataset.rise=String(detailMix===1);
+      canvas.dataset.earth=String(!!(cinema?.earth && resources.earthMaps));
       const overlay=layer.getBoundingClientRect();
       const labels=[];
       for (const m of markers) {
@@ -420,17 +527,21 @@ import './elevation.js';
       onStatus('loading');
       [resources.meta,heights,resources.color]=await Promise.all([
         fetchChecked(base+'sources.json',signal).then(r=>r.json()),
-        fetchGrid(base+'lola.bin',720*360,signal),loadTex('wac-overview.jpg')]);
+        fetchGrid(base+'lola.bin',720*360,signal),loadTex('lroc.jpg')]);
       site=resources.meta.apollo11;
       shader=program(gl); gl.useProgram(shader);
       attr={}; uni={};
       for (const name of ['position','normal','texCoord']) {
         attr[name]=gl.getAttribLocation(shader,name); gl.enableVertexAttribArray(attr[name]);
       }
-      for (const name of ['eye','right','up','forward','projection','light','local','uvRect','gamma'])
+      for (const name of ['eye','right','up','forward','projection','light','local','uvRect','gamma','globeLight','earth','slopeMap','relief'])
         uni[name]=gl.getUniformLocation(shader,name);
-      const mesh=buildMesh(gl,361,181,(x,y)=>{
-        const lat=90-y,lon=x-180; return [lat,lon,globeHeight(heights,lat,lon)];
+      gl.uniform1i(uni.slopeMap,1);
+      uni.detailMix=gl.getUniformLocation(shader,'detailMix');
+      gl.uniform1i(gl.getUniformLocation(shader,'detailMap'),2);
+      const density=mobile?1:2;
+      const mesh=buildMesh(gl,360*density+1,180*density+1,(x,y)=>{
+        const lat=90-y/density,lon=x/density-180; return [lat,lon,globeHeight(heights,lat,lon)];
       });
       meshes.push(mesh); globe={mesh,texture:resources.color};
       elevation=window.RassvetMoonElevation.create(base,signal,requestDraw);
@@ -439,6 +550,8 @@ import './elevation.js';
       gl.enable(gl.DEPTH_TEST); gl.clearColor(0,0,0,0);
       canvas.after(layer); canvas.style.touchAction='none';
       listen('contextmenu',event=>event.preventDefault());
+      const manual=()=>{if(cinema) options.onManual?.();};
+      for(const type of ['wheel','dblclick']) listen(type,manual,{passive:true});
       listen('dblclick',event=>{
         const hit=surfacePoint(event.clientX,event.clientY);if(!hit)return;
         ++intent;animate({...state,lat:hit.lat,lon:hit.lon,range:Math.max(8,state.range/3)},520);
@@ -451,7 +564,9 @@ import './elevation.js';
       });
       listen('pointermove',event=>{
         const prev=contacts.get(event.pointerId);
-        if(!prev){if(event.pointerType!=='touch')inspectPoint(event.clientX,event.clientY);return;}
+        if(!prev){if(!cinema && event.pointerType!=='touch')inspectPoint(event.clientX,event.clientY);return;}
+        if(cinema && tap && Math.hypot(event.clientX-tap.x,event.clientY-tap.y)<4) return;
+        manual();
         if(tap && Math.hypot(event.clientX-tap.x,event.clientY-tap.y)>6)tap=null;
         const oldPose=contacts.size===2?pose():null;
         const dx=event.clientX-prev.x,dy=event.clientY-prev.y;
@@ -468,7 +583,7 @@ import './elevation.js';
       });
       listen('pointerup',event=>{
         contacts.delete(event.pointerId);
-        if(tap?.id===event.pointerId)inspectPoint(event.clientX,event.clientY);
+        if(!cinema && tap?.id===event.pointerId)inspectPoint(event.clientX,event.clientY);
         tap=null;
       });
       listen('pointerleave',event=>{if(event.pointerType!=='touch')clearInspection();});
@@ -485,7 +600,7 @@ import './elevation.js';
           inspectPoint(rect.left+rect.width/2,rect.top+rect.height/2);return;
         }
         if (!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','+','=','-','Home'].includes(event.key)) return;
-        event.preventDefault(); ++intent; animation=null;
+        manual(); event.preventDefault(); ++intent; animation=null;
         if (event.key==='Home') animate({...HOME});
         else if (event.key==='+' || event.key==='=') zoom(1.5);
         else if (event.key==='-') zoom(1/1.5);
@@ -502,6 +617,15 @@ import './elevation.js';
       requestDraw(); onStatus('ready');
     } catch (error) {destroy(); onStatus('error',error); throw error;}
     return {focus, zoom, tilt, setMarkers, getState:()=>({...state}),setState,
+      setCinema(scene,pose){
+        if(!!scene!==!!cinema){
+          clearInspection(); contacts.clear(); tap=null;
+          if(scene){atlas.suspend();elevation.prepare(0,0,6500);}
+        }
+        cinema=scene;
+        quality=scene?.quality || 1;
+        if(pose) setState(pose); else requestDraw();
+      },
       reset(){++intent; animate({...HOME});},
       pause(){paused=true;clearInspection();cancelAnimationFrame(frame);frame=0;contacts.clear();atlas.suspend();elevation.prepare(0,0,6500);},
       resume(){paused=false; requestDraw();},destroy};

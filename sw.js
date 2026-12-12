@@ -91,6 +91,19 @@ self.addEventListener('fetch', event => {
 
   if (path === 'clouds/latest.json') return event.respondWith(cloudManifest(event));
   if (CORE.includes(path)) return event.respondWith(immutable(event, SHELL));
+  if (/^models\/iss\/hd\/[a-z0-9-]+\.glb$/.test(path) && /^\?v=[a-f0-9]{10}$/.test(u.search))
+    return event.respondWith(immutable(event, STATIC));
+  // Only the versioned NASA pyramid, never arbitrary paths or dynamic terrain tiles.
+  if (!u.search && /^assets\/earth\/bm1-(?:8-[0-7]-[0-3]|16-(?:[0-9]|1[0-5])-[0-7])\.webp$/.test(path))
+    return event.respondWith(immutable(event, STATIC));
+  if (!u.search && (path === 'assets/sky/milky-way.webp' || path === 'assets/sky/hyg41.bin'))
+    return event.respondWith(refresh(event));
+  if (!u.search && /^assets\/moon\/terrain\/lola-slope-v1-(?:2048|4096|rise)\.jpg$/.test(path))
+    return event.respondWith(immutable(event, STATIC));
+  if ((/^moon\/(?:atlas|explorer|flight|terrain)\.js$|^moon\/explorer\.css$/.test(path) && u.search==='?atlas=3') ||
+      (path==='moon/catalog.js' && u.search==='?atlas=2') ||
+      (!u.search && /^(?:moon\/elevation\.js|assets\/moon\/terrain\/(?:sources\.json|lola\.bin|lroc\.jpg))$/.test(path)))
+    return event.respondWith(refresh(event));
   if (/^vendor\/fonts-[\d.]+\/(?:fonts\.css|files\/[\w-]+\.woff2)$/.test(path) ||
       /^globe\/[\w-]+\.[a-f0-9]{10}\.(?:webp|jpg)$/.test(path) || HASHED_DATA.test(path))
     return event.respondWith(immutable(event, STATIC));

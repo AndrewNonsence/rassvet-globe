@@ -1,5 +1,6 @@
 import './catalog.js?atlas=2';
-import './terrain.js?atlas=2';
+import './terrain.js?atlas=3';
+import {createFlight} from './flight.js?atlas=3';
 
 const copy = {
   ru: {moon:'Луна', earth:'← Земля', list:'Лунный атлас', recent:'Последние 20 лет', historic:'Первые экспедиции', stations:'Проекты станций',
@@ -55,7 +56,7 @@ let stylesheet;
 function loadStyles(){
   if(!stylesheet) stylesheet=new Promise((resolve,reject)=>{
     const link=document.createElement('link');
-    link.rel='stylesheet'; link.href=new URL('./explorer.css?atlas=2',import.meta.url).href;
+    link.rel='stylesheet'; link.href=new URL('./explorer.css?atlas=3',import.meta.url).href;
     link.onload=resolve;
     link.onerror=()=>{link.remove();stylesheet=null;reject(new Error('lunar stylesheet'));};
     document.head.append(link);
@@ -78,9 +79,14 @@ function setup(){
   dialog.setAttribute('aria-labelledby','moonTitle');
   dialog.innerHTML=`
     <div class="moon-layout">
-      <header class="moon-header"><button type="button" id="moonEarth"></button><h1 id="moonTitle"></h1></header>
+      <header class="moon-header">
+        <button type="button" id="moonEarth"></button><h1 id="moonTitle"></h1>
+        <button type="button" aria-pressed="true" id="moonLabels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22S4.5 14 4.5 9a7.5 7.5 0 0 1 15 0c0 5-7.5 13-7.5 13Z"/><circle cx="12" cy="9" r="2.6"/></svg></button>
+        <button type="button" id="moonAmbient" disabled><span></span></button>
+      </header>
       <div class="moon-stage">
         <canvas id="moonSurface" tabindex="0"></canvas>
+        <a id="moonSkyCredit" href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noopener noreferrer">ESO/S. Brunier</a>
         <div id="moonFeature" role="tooltip" aria-live="polite" hidden><strong></strong><span></span></div>
         <div id="moonOrbit" hidden>
           <div class="moon-orbit-panel">
@@ -99,6 +105,15 @@ function setup(){
         </div>
         <a id="moonTerrainSource" target="_blank" rel="noopener"></a>
         <div id="moonScale" hidden><span></span><i aria-hidden="true"></i></div>
+        <div id="moonBar" hidden>
+          <button type="button" id="moonRoute" aria-expanded="false" aria-controls="moonRoutes"><span></span></button>
+          <button type="button" id="moonSpin"></button>
+          <button type="button" id="moonLamp" aria-expanded="false" aria-controls="moonLight"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg></button>
+          <button type="button" id="moonFull" aria-pressed="false"></button>
+          <button type="button" id="moonExit"><span></span></button>
+        </div>
+        <div id="moonRoutes" hidden></div>
+        <div id="moonLight" hidden><span aria-hidden="true">☽</span><input type="range" min="-142" max="142" step="1" id="moonPhase"><span aria-hidden="true">☾</span></div>
       </div>
       <aside class="moon-sidebar">
         <section id="moonCatalog"></section><article id="moonCard" hidden></article>
@@ -112,11 +127,17 @@ function setup(){
   let host,lang,words,controller,pending,selected,lastView,failed=false;
   const stage=q('.moon-stage'), sidebar=q('.moon-sidebar'), scale=q('#moonScale'), scaleText=scale.querySelector('span'), scaleBar=scale.querySelector('i');
   const items=[...window.RASSVET_MOON_CATALOG,...craters];
+  const flight=createFlight(dialog,()=>controller,()=>{markers();updateScale(lastView?.kmPerPixel);});
+  const launch=q('#moonAmbient'), labels=q('#moonLabels');
+  labels.onclick=()=>{
+    labels.setAttribute('aria-pressed',String(labels.getAttribute('aria-pressed')!=='true'));
+    inspect(null);markers();
+  };
   const feature=q('#moonFeature'), featureTitle=feature.querySelector('strong'), featureMeta=feature.querySelector('span');
   let gazetteer,namesPending,lastPoint,retryNamesAt=0;
   function inspect(point){
     lastPoint=point;
-    if(!point || !dialog.open || !orbit.hidden){feature.hidden=true;return;}
+    if(!point || !dialog.open || !orbit.hidden || flight.active){feature.hidden=true;return;}
     let name,meta;
     if(point.id){
       const item=items.find(entry=>entry.id===point.id);
@@ -155,6 +176,7 @@ function setup(){
   }
   function updateSource(layer){
     const a=q('#moonTerrainSource');
+    a.hidden=!flight.active && !orbit.hidden;
     a.textContent=words[layer];
     a.href={local:'https://data.lroc.im-ldi.com/lroc/view_rdr/NAC_DTM_APOLLO11',wac:'https://data.lroc.im-ldi.com/lroc/view_rdr/WAC_GLOBAL',terrain:'https://svs.gsfc.nasa.gov/4720/'}[layer];
   }
@@ -271,6 +293,7 @@ function setup(){
   }
   function markers(){
     if(!controller) return;
+    if(flight.active || labels.getAttribute('aria-pressed')==='false'){controller.setMarkers([]);return;}
     const priority=['apollo11','chandrayaan3','change6','change4','tycho','copernicus','tsiolkovskiy','blueghost1','luna17'];
     const score=item=>item===selected?-2:priority.includes(item.id)?priority.indexOf(item.id):priority.length;
     const points=items.filter(item=>['landing','impact','crater'].includes(item.target?.type));
@@ -289,22 +312,29 @@ function setup(){
         controller=await window.RassvetMoonTerrain.create(canvas,{
           base:new URL('../assets/moon/terrain/',import.meta.url).href,
           onInspect:inspect,
+          onManual:flight.manual,
+          earthTextures:host.earthTextures,
           onPick:id=>{const item=items.find(entry=>entry.id===id);if(item) choose(item);},
           onStatus:kind=>{
             if(kind==='detail-loading') showStatus(words.loadingSite);
             if(kind==='detail-error') showStatus(words.siteError,true);
             if(kind==='detail-ready') showStatus('');
-            if(kind==='error' && controller){failed=true;showStatus(words.error,true);}
+            if(kind==='error' && controller){flight.leave(false);launch.disabled=true;failed=true;showStatus(words.error,true);}
           },
           onView:state=>{
+            if(flight.active){
+              if(lastView){updateSource('terrain');lastView=null;}
+              return;
+            }
             if(state.tilt!==lastView?.tilt) tilt.value=state.tilt;
             if(sourceLayer(state)!==sourceLayer(lastView)) updateSource(sourceLayer(state));
             if(state.kmPerPixel!==lastView?.kmPerPixel) updateScale(state.kmPerPixel);
             lastView=state;
           }
         });
-        markers();showStatus('');
+        markers();showStatus('');launch.disabled=false;
         if(!dialog.open) controller.pause();
+        else if(host.route){flight.enter(host.route);host.route=null;}
         else if(selected) navigate(selected);
       }catch(err){failed=true;showStatus(words.error,true);console.warn('[rassvet] lunar surface',err);}
       finally{delete stage.dataset.loading;canvas.setAttribute('aria-busy','false');pending=null;}
@@ -323,6 +353,7 @@ function setup(){
   function returnToEarth(){
     if(returned || dialog.open) return;
     returned=true;
+    flight.leave(false);
     controller?.pause();
     host.onClose();
     host.opener.focus({preventScroll:true});
@@ -335,6 +366,9 @@ function setup(){
   q('#moonHome').onclick=()=>{controller?.reset();showCatalog();};
   return {open(options){
     host=options;lang=host.lang;words=copy[lang];
+    flight.localize(lang);
+    labels.title=lang==='ru'?'Подписи на Луне':'Lunar labels';
+    labels.setAttribute('aria-label',labels.title);
     q('#moonTitle').textContent=words.moon;
     q('#moonEarth').textContent=words.earth;
     q('#moonHome').textContent=words.overview;
@@ -348,7 +382,14 @@ function setup(){
     renderList(); if(selected) choose(selected,false); else showCatalog();
     updateSource(sourceLayer(lastView));updateScale(lastView?.kmPerPixel);
     if(failed) showStatus(words.error,true);
-    returned=false;dialog.showModal();q('#moonEarth').focus();start();
+    returned=false;dialog.showModal();stage.prepend(host.sky);q('#moonEarth').focus();
+    const direct=items.find(item=>item.id===host.modelId && item.model);
+    if(direct && !host.route){
+      choose(direct,false);
+      // Do not download detailed terrain under the model. Navigate after returning.
+      const modal=host.showModel(direct,q('#moonModel'));
+      modal.addEventListener('close',()=>{if(dialog.open)start();},{once:true});
+    }else start();
   }};
 }
 export async function openExplorer(host){

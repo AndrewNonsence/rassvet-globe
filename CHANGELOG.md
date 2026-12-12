@@ -5,14 +5,26 @@ What changes on the page and in the repository. Dates are UTC.
 
 ## Не выпущено / Unreleased
 
+## v1.16.0 — 2026-12-12
+
+- У Земли и Луны появились маршруты для спокойного наблюдения. На фоне видны Млечный Путь и 6 114 звёзд из каталога HYG. Для сравнения орбит включите «Высоты в масштабе».
+- При приближении Земли загружаются видимые фрагменты мозаики NASA Blue Marble до 16 384 × 8 192 пикселей. На Луне освещение склонов учитывает данные высотомера LOLA.
+- В просмотрщике аппаратов можно изолировать детали, включать студийный свет и запускать 72-секундный облёт. Для 14 модулей МКС доступны крупные планы с текстурами NASA.
+- На медленной сети детализация ограничена. При сбое HD остаётся базовая модель. В обычном режиме Земля загружается независимо от облаков.
+
+- Follow the sunrise on Earth or explore the lunar far side. The sky combines the Milky Way with 6,114 HYG stars. Compare orbital altitudes at true scale.
+- Earth streams nearby tiles from a 16,384 × 8,192 Blue Marble mosaic. Lunar shading uses LOLA elevation data.
+- Isolate parts, switch on studio lighting and take a 72-second flyby. Fourteen ISS modules have textured close-ups from NASA geometry.
+- Slow connections use lighter assets. HD downloads are optional and the basic model remains available if a request fails.
+
 - В хронологии и на глобусе добавлены траектории всех 16 аппаратов третьей серийной партии «Рассвета» (2026-275). Партию можно выбрать отдельно. Орбитальные элементы OMM взяты из [CelesTrak](https://celestrak.org/NORAD/elements/gp.php?INTDES=2026-275&FORMAT=JSON); наличие орбиты не означает, что спутник оказывает услуги связи.
 - Added tracks for all 16 satellites from Rassvet’s third serial batch (2026-275). Select the batch in the timeline to view it separately. The OMM orbital elements come from [CelesTrak](https://celestrak.org/NORAD/elements/gp.php?INTDES=2026-275&FORMAT=JSON); an orbit does not imply active broadband service.
 
 - Облака по умолчанию выключены. При включении отсутствующий свежий снимок заменяется запасным и не мешает загрузке Земли. При приближении в 2D теперь подгружаются детальные спутниковые снимки.
 - Clouds are opt-in. A missing live cloud image falls back without blocking the Earth surface. Zooming in on the 2D map now loads detailed satellite imagery.
 
-- В хронологию добавлено сообщение о третьем серийном пуске «Рассвета». Новая партия появится на глобусе после публикации привязанных к аппаратам орбит. Обновлены элементы 30 спутников предыдущих партий.
-- Added the third serial Rassvet launch announcement to the timeline. The new batch awaits identified orbital elements; refreshed elements for 30 spacecraft from earlier batches.
+- В хронологию добавлено сообщение о третьем серийном пуске «Рассвета». Обновлены элементы 30 спутников предыдущих партий.
+- Added the third serial Rassvet launch announcement to the timeline and refreshed elements for 30 spacecraft from earlier batches.
 
 ## 2026-11-21 · Лунный атлас / Lunar atlas
 
