@@ -704,7 +704,8 @@ def publish_scene_assets(static_dir, out):
         if not os.path.isdir(directory):
             continue
         for name in os.listdir(directory):
-            if rel == "assets/sky" and name not in ("milky-way.webp", "hyg41.bin"):
+            if rel == "assets/sky" and name not in ("milky-way.webp", "hyg41.bin",
+                                                    "galaxy-v1-2560.webp", "galaxy-v1-5120.webp"):
                 continue
             if rel == "assets/earth" and not re.fullmatch(r"bm1-(?:8-[0-7]-[0-3]|16-(?:[0-9]|1[0-5])-[0-7])\.webp", name):
                 continue

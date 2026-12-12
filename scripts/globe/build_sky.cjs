@@ -32,7 +32,7 @@ function catalogue(csv) {
     // CSV fields may be quoted, including spectral classifications.
     const c = row.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/);
     if (c.length !== 37) throw new Error('Unexpected HYG row: ' + c[0]);
-    if (c[0] === '0' || !c[13] || +c[13] >= 7) continue; // omit the Sun
+    if (c[0] === '0' || !c[13] || +c[13] >= 8.1) continue; // omit the Sun
     const [u,v] = position(+c[7],+c[8]);
     if (u < 0 || u > 1 || v < 0 || v > 1) continue;
     const bv = c[16] ? +c[16] : 0.45;

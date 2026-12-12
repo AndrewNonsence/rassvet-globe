@@ -12,6 +12,7 @@ with their versions, licenses and attribution.
 
 - `assets/earth/bm1-*.webp` — NASA Earth Observatory, Blue Marble NG, July 2004. The same day mosaic identified in `globe/globe.json` was resized and tiled with `scripts/globe/build_earth_detail.cjs`.
 - `assets/sky/milky-way.webp` — [ESO/S. Brunier](https://www.eso.org/public/images/eso0932a/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped, resized, median-filtered and encoded as WebP. The viewer rotates and dims the photograph.
+- `assets/sky/galaxy-v1-*.webp` — [NASA’s Scientific Visualization Studio / Ernie Wright (STC), Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/). The Gaia DR2 Milky Way background in galactic coordinates was cropped, tone-mapped, filtered and resized for the viewer.
 - `assets/sky/hyg41.bin` — [HYG 4.1, David Nash / Astronomy Nexus](https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT), a selected, reprojected and quantized sample. This database extract is distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Sources and processing / Источники и обработка](docs/sky-sources.md).
 
 ## Библиотеки / Libraries (`vendor/`)

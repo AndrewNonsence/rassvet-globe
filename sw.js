@@ -96,6 +96,8 @@ self.addEventListener('fetch', event => {
   // Only the versioned NASA pyramid, never arbitrary paths or dynamic terrain tiles.
   if (!u.search && /^assets\/earth\/bm1-(?:8-[0-7]-[0-3]|16-(?:[0-9]|1[0-5])-[0-7])\.webp$/.test(path))
     return event.respondWith(immutable(event, STATIC));
+  if (!u.search && /^assets\/sky\/galaxy-v1-(?:2560|5120)\.webp$/.test(path))
+    return event.respondWith(immutable(event, STATIC));
   if (!u.search && (path === 'assets/sky/milky-way.webp' || path === 'assets/sky/hyg41.bin'))
     return event.respondWith(refresh(event));
   if (!u.search && /^assets\/moon\/terrain\/lola-slope-v1-(?:2048|4096|rise)\.jpg$/.test(path))

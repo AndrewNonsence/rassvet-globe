@@ -171,12 +171,14 @@ test('clouds start off and a stale live image falls back without blocking the gl
   assert.equal(GL3.cloudPending,false);
 });
 
-test('draped overlays have new layer IDs so the terrain effect is initialized', () => {
-  const script=html.match(/const drapeProps=id=>.*?;\n/)[0];
-  const extension={};
-  const props=vm.runInNewContext(script+'drapeProps',{TERRAIN_EXT:extension});
-  assert.equal(props('admin').id,'admin-drape');
-  assert.equal(props('zones-bmp').terrainDrawMode,'drape');
-  assert.equal(props('zones-bmp').extensions[0],extension);
-  assert.match(html,/zoneBitmapLayer\.clone\(drapeProps\(zoneBitmapLayer\.id\)\)/);
+test('terrain overlays intersect the correct Mercator tiles, including the date line', () => {
+  const src=html.match(/function indexGroundLines\([\s\S]*?\n\}/)[0];
+  const index=vm.runInNewContext('('+src+')');
+  const paths=[{p:[[179,1],[-179,1]],c:[255,255,255,255],w:1},{p:[[1,2],[2,1]],c:[1,2,3,200],w:1}];
+  const tile=index(paths);
+  for(const x of [0,63,32])assert.equal(tile({x,y:31,z:6}).length,1);
+  assert.equal(tile({x:31,y:31,z:6}).length,0);
+  assert.equal(tile({x:32,y:32,z:6}).length,0);
+  assert.equal(tile({x:32,y:15,z:6}).length,0);
+  assert.equal(index([])({x:32,y:31,z:6}).length,0);
 });

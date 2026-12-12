@@ -5,6 +5,12 @@ What changes on the page and in the repository. Dates are UTC.
 
 ## Не выпущено / Unreleased
 
+- Устранена многосекундная пауза при первом приближении к рельефу Земли. Сфера и горы используют одну программу WebGL. Подробные текстуры загружаются порциями. [Результаты проверки](docs/performance.md).
+- На фоне Земли и Луны видны более чёткие звёзды и пылевые полосы Млечного Пути. Каталог расширен до 17 889 звёзд. Браузер выбирает карту шириной 2560 или 5120 пикселей с учётом экрана и производительности. [Источники и обработка](docs/sky-sources.md).
+
+- Fixed a multi-second stall on the first zoom into Earth's terrain. The globe and terrain now share a WebGL program, and the renderer uploads detailed textures in batches. [Measurements](docs/performance.md).
+- Sharper stars and Milky Way dust lanes appear behind Earth and the Moon. The catalogue now contains 17,889 stars. The browser selects a 2,560 or 5,120 pixel map based on display resolution and device performance. [Sources and processing](docs/sky-sources.md).
+
 ## v1.16.0 — 2026-12-12
 
 - У Земли и Луны появились маршруты для спокойного наблюдения. На фоне видны Млечный Путь и 6 114 звёзд из каталога HYG. Для сравнения орбит включите «Высоты в масштабе».

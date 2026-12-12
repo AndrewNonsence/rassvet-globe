@@ -35,10 +35,115 @@ test('the local HYG sample is internally consistent and magnitude sorted',()=>{
   const root=fs.existsSync('web/static/assets/sky')?'web/static/assets/sky':'assets/sky';
   const buf=fs.readFileSync(root+'/hyg41.bin');
   assert.equal(buf.toString('ascii',0,4),'HYG4');
-  assert.equal(buf.readUInt32LE(4),6114);
-  assert.equal(buf.length,8+6114*6);
+  assert.equal(buf.readUInt32LE(4),17889);
+  assert.equal(buf.length,8+17889*6);
   for(let i=18;i<buf.length;i+=6) assert.ok(buf[i]>=buf[i-6]);
   assert.equal(fs.readFileSync(root+'/milky-way.webp').toString('ascii',8,12),'WEBP');
+});
+
+test('sky detail matches the physical display, with bounded mobile and data saver tiers',()=>{
+  const root=fs.existsSync('web/static/assets/sky')?'web/static/assets/sky':'assets/sky';
+  const resolution=vm.runInNewContext('('+html.match(/function skyResolution\([\s\S]*?\n\}/)[0]+')');
+  for(const [w,h,dpr,mobile,limited,level,band] of [
+    [1920,1080,1,false,false,0,2560],[1920,1080,2,false,false,0,5120],
+    [3840,2160,1,false,false,0,5120],[390,844,3,true,false,0,2560],
+    [1024,1366,3,true,false,0,2560],[1920,1080,2,false,true,0,0],
+    [1920,1080,2,false,false,2,0],[1920,1080,2,false,false,1,2560],
+  ]){
+    const r=resolution(w*1.06,h*1.06,dpr,mobile,limited,level);
+    assert.equal(r.band,band);
+    assert.ok(r.width*r.height<=(mobile?3.31e6:9.61e6));
+    if(band===5120) assert.deepEqual([r.width,r.height],[4070,2290]);
+  }
+  for(const width of [2560,5120]){
+    const buf=fs.readFileSync(root+'/galaxy-v1-'+width+'.webp');
+    assert.equal(buf.toString('ascii',8,12),'WEBP');
+    assert.equal(buf.readUInt16LE(26)&16383,width);
+    assert.equal(buf.readUInt16LE(28)&16383,width*0.3);
+    assert.ok(buf.length<(width===2560?220000:1300000));
+  }
+});
+
+test('a zoom gesture defers upgrades and 4K uploads are split across frames',()=>{
+  const uploaded=[],freed=[];
+  const tex=name=>({name,destroy(){freed.push(name)},generateMipmapsWebGL(){}});
+  const image=name=>({name,width:4096,height:2048,close(){this.width=0}});
+  const gpu={id:1,color:tex('day'),relief:tex('old relief'),night:tex('old night'),clouds:tex('clouds')};
+  const src={id:2,color:null,relief:image('relief'),night:image('night')};
+  const device={getMipLevelCount:()=>1,createTexture({data}){uploaded.push(data.name);return tex(data.name)}};
+  let now=100;
+  const ctx=vm.createContext({GL3:{gpu,tex:src},performance:{now:()=>now},lastZoomAt:0,lastBody:1});
+  const ensure=vm.runInContext('('+html.match(/function ensureGpu\([\s\S]*?\n\}/)[0]+')',ctx);
+  assert.equal(ensure(device),gpu);
+  assert.deepEqual(uploaded,[]);
+  now=400;ctx.lastBody++;
+  for(let i=0;i<20;i++)ensure(device);
+  assert.deepEqual(uploaded,['relief']);
+  ctx.lastBody++;
+  const final=ensure(device);
+  assert.equal(final.color,gpu.color);
+  assert.equal(final.relief.name,'relief');
+  assert.equal(final.id,2);
+  assert.deepEqual(uploaded,['relief','night']);
+  assert.deepEqual(freed,['old relief','old night']);
+});
+
+test('night tiles share GPU storage until their last terrain mesh is released',()=>{
+  const src=html.slice(html.indexOf('const tileNights='),html.indexOf('function indexGroundLines('));
+  const {tileNight,releaseTileNight}=vm.runInNewContext(src+';({tileNight,releaseTileNight})',{groundSampler:{}});
+  let created=0,freed=0;
+  const device={getMipLevelCount:()=>1,createTexture(){created++;return {generateMipmapsWebGL(){},destroy(){freed++;}}}};
+  const a={},b={},image={width:256,height:256};
+  const first=tileNight(device,a,image);
+  assert.equal(first,tileNight(device,a,image));
+  assert.equal(first,tileNight(device,b,image));
+  assert.equal(created,1);
+  releaseTileNight(a); releaseTileNight(a);
+  assert.equal(freed,0);
+  assert.notEqual(first,tileNight(device,b,{...image}));
+  assert.equal(freed,1);
+  releaseTileNight(b);
+  assert.equal(freed,2);
+});
+
+test('GPU upload queue limits each frame and skips cancelled work',async()=>{
+  const src=html.slice(html.indexOf('const readyTiles='),html.indexOf('const getMapTile='));
+  for(const mobile of [true,false]){
+    const callbacks=[],done=[];
+    const enqueue=vm.runInNewContext(src+';tileFrame',{isMobileGPU:()=>mobile,requestAnimationFrame:cb=>callbacks.push(cb)});
+    const jobs=Array.from({length:8},(_,i)=>enqueue({aborted:i===1}).then(()=>done.push(i)));
+    assert.equal(callbacks.length,1);
+    callbacks.shift()();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(done.length,mobile?3:5);
+    while(callbacks.length)callbacks.shift()();
+    await Promise.all(jobs);
+    assert.equal(done.length,8);
+  }
+});
+
+test('a failed 5K image retains the smaller band and does not cause a retry loop',async()=>{
+  const galaxy={loading:0,band:null,failed:new Set()};
+  let requests=0;
+  class Image {
+    async decode(){
+      requests++;
+      this.naturalWidth=2560;
+      this.naturalHeight=768;
+    }
+  }
+  const load=vm.runInNewContext('('+html.match(/async function loadSkyBand\([\s\S]*?\n\}/)[0]+')',
+    {galaxy,Image,scheduleSpace(){}});
+  await load(0);
+  assert.equal(requests,0);
+  await Promise.all([load(2560),load(2560)]);
+  const small=galaxy.band;
+  assert.equal(small.naturalWidth,2560);
+  await load(5120);
+  await load(5120);
+  assert.equal(galaxy.band,small);
+  assert.equal(requests,2);
 });
 
 function harness() {

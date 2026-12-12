@@ -2333,6 +2333,7 @@ async function loadGeoDetail(){
     if(D.src){ const r=await fetch(D.src); if(!r.ok) throw new Error(r.status+' '+D.src); D=await r.json(); }
     await whenIdle(()=>{ prepGeoDetail(D); node.textContent='';
       refreshCharset(); geoCache=null; labelsDirty=true; nightCache.key=''; });
+    await whenIdle(prepareGroundLines);
   }catch(e){ console.warn('[rassvet] подробная карта (регионы, города) не загружена', e); }
 }
 const CHARSET = (()=>{ const set=new Set(); const add=t=>{for(const ch of t) set.add(ch);};
@@ -2395,7 +2396,7 @@ function drawBase(){
 }
 
 /* ================= Deck ================= */
-const ctrlFor = v => ({ inertia:300, scrollZoom: v==='globe' ? {smooth:false, speed:0.01} : {smooth:true, speed:0.012}, keyboard:true, doubleClickZoom:true,
+const ctrlFor = v => ({ inertia:300, scrollZoom: v==='globe' ? {smooth:!reduceMotion.matches, speed:0.01} : {smooth:true, speed:0.012}, keyboard:true, doubleClickZoom:true,
   ...(v==='globe' ? {dragRotate:true, multiTouchDrag:'rotate'} : {dragRotate:false, touchRotate:false}) });   // глобус: правая кнопка / Shift / два пальца — наклон
 function makeView(){
   // Дальняя плоскость GlobeView по умолчанию проходит у обратной стороны Земли и обрезает высокие орбиты.
@@ -2427,14 +2428,14 @@ function readColors(){
 function geoLayers(){
   const G=S.view==='globe', z=S.vs.zoom;
   const adminAlpha = Math.max(0,Math.min(1,(z-2.2)/0.8));
-  const fontFamily = FONT_FAMILY, drape = drapeOn() ? [TERRAIN_EXT] : [];   // ближний вид: линии ложатся на рельеф
+  const fontFamily = FONT_FAMILY, flat=!drapeOn();
   const textCommon = { sizeUnits:'pixels', billboard:true, fontFamily, characterSet:charset, fontSettings:FONT_SETTINGS,
     outlineWidth:OUTLINE, outlineColor:[...colors.halo,235], parameters:{depthCompare:'always'}, getTextAnchor:'middle', getAlignmentBaseline:'center' };
   return [
     new deck.BitmapLayer({ id:'base', image: G?baseGlobe:baseMap, bounds: G?BOUNDS_GLOBE:BOUNDS_MAP, _imageCoordinateSystem: deck.COORDINATE_SYSTEM.LNGLAT }),
-    new deck.PathLayer({ ...(drape.length?drapeProps('admin'):{id:'admin'}), data: G?geo.admin3:geo.admin, getPath:d=>d, getColor:[...colors.admin, Math.round(255*adminAlpha)], getWidth:0.8, widthUnits:'pixels', visible: adminAlpha>0, updateTriggers:{getColor:adminAlpha} }),
-    new deck.PathLayer({ ...(drape.length?drapeProps('coast'):{id:'coast'}), data: G?geo.coast3:geo.coast, getPath:d=>d, getColor:[...colors.coast,220], getWidth:0.9, widthUnits:'pixels' }),
-    new deck.PathLayer({ ...(drape.length?drapeProps('borders'):{id:'borders'}), data: G?geo.borders3:geo.borders, getPath:d=>d, getColor:[...colors.border,235], getWidth:1.1, widthUnits:'pixels' }),
+    new deck.PathLayer({ id:'admin', data: G?geo.admin3:geo.admin, getPath:d=>d, getColor:[...colors.admin,255], opacity:adminAlpha, getWidth:0.8, widthUnits:'pixels', visible:flat && adminAlpha>0 }),
+    new deck.PathLayer({ id:'coast', visible:flat, data: G?geo.coast3:geo.coast, getPath:d=>d, getColor:[...colors.coast,220], getWidth:0.9, widthUnits:'pixels' }),
+    new deck.PathLayer({ id:'borders', visible:flat, data: G?geo.borders3:geo.borders, getPath:d=>d, getColor:[...colors.border,235], getWidth:1.1, widthUnits:'pixels' }),
     new deck.ScatterplotLayer({ id:'city-dots', data:placed.city, getPosition:d=>[d.lon,d.lat], getRadius:d=>d.cap?3:2.2, radiusUnits:'pixels', getFillColor:[...colors.dot,230],
       stroked:true, getLineColor:[...colors.halo,255], lineWidthUnits:'pixels', getLineWidth:1, parameters:{depthCompare:'always'} }),
     new deck.TextLayer({ ...textCommon, id:'lbl-region', data:placed.region, getPosition:d=>[d.lon,d.lat], getText:d=>d.t, getSize:11, getColor:d=>[...colors.lr,d.dim?80:255], fontWeight:400 }),
@@ -2482,7 +2483,7 @@ function satLayers(t,pointsOnly=false){
     const zi=S.calm ? idx.filter(i=>i===S.selected || FAV.has(sats[i].norad)) : idx;
     // спокойный вид: зона только у выбранного и избранных; в полёте следом у того, за кем летим, зоны нет
     const zl=zoneLayers(t, zi.filter(i=>i!==chaseIdx()), G);
-    for(const l of zl.vector) layers.push(drapeOn()?l.clone(drapeProps(l.id)):l);
+    if(!drapeOn()) layers.push(...zl.vector);
     zoneBitmapLayer = zl.bitmap;
   } else zoneBitmapLayer = null;
   // трассы
@@ -2692,11 +2693,12 @@ function tickBody(){
   followTick();
   computeSatLabels(); const p2=performance.now();
   if(labelsDirty && now-lastLabelT>90){ if(computeGeoLabels()){ labelsDirty=false; lastLabelT=now; geoCache=null; } }
+  updateDrape();
   if(!geoCache) geoCache=geoLayers();
   const sl=satLayers(T.sim); const p3=performance.now();
   const P3=photoGlobe(), nl=P3?null:nightLayer(T.sim, S.view==='globe'), under=P3?earthLayers(T.sim):[geoCache[0]];
   if(S.view==='map' && S.vs.zoom>=4 && /^https?:$/.test(location.protocol) && !location.hostname.endsWith('.github.io')) under.push(mapDetailLayer());
-  if(nl) under.push(nl); if(zoneBitmapLayer) under.push(drapeOn()?zoneBitmapLayer.clone(drapeProps(zoneBitmapLayer.id)):zoneBitmapLayer);
+  if(nl) under.push(nl); if(zoneBitmapLayer && !drapeOn()) under.push(zoneBitmapLayer);
   deckgl.setProps({ layers: [...under, ...geoCache.slice(1), ...sl] });
   drawAtmoGL();
   PERF.prop=PERF.prop*0.9+(p1-p0)*0.1; PERF.labels=PERF.labels*0.9+(p2-p1)*0.1; PERF.layers=PERF.layers*0.9+(p3-p2)*0.1; PERF.frame=PERF.frame*0.9+dt*0.1;
@@ -4663,6 +4665,7 @@ const MAP_ATTR=[
   ['Natural Earth','https://www.naturalearthdata.com/'],
   ['NASA Blue Marble, Black Marble','https://science.nasa.gov/earth/earth-observatory/'],
   ['ESO/S. Brunier','https://www.eso.org/public/images/eso0932a/'],
+  ['NASA SVS / Ernie Wright · Gaia DR2','https://svs.gsfc.nasa.gov/4851/'],
   ['HYG 4.1 · David Nash','https://github.com/astronexus/HYG-Database'],
   ['NASA GIBS (EOSDIS)','https://www.earthdata.nasa.gov/gibs'],
   ['GEBCO_2026','https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa'],
@@ -5033,7 +5036,15 @@ function nearCovered(l){
 }
 // на телефоне переход короче: в нём экран закрашивают оба тяжёлых слоя сразу
 function nearFade(){ const z1=isMobileGPU() ? NEAR_ZOOM[0]+0.4 : NEAR_ZOOM[1]; return photoGlobe() ? Math.max(0,Math.min(1,(S.vs.zoom-NEAR_ZOOM[0])/(z1-NEAR_ZOOM[0]))) : 0; }
-function drapeOn(){ return photoGlobe() && S.vs.zoom>=DRAPE_ZOOM; }
+let drapeReady=false;
+function drapeOn(){ return drapeReady && photoGlobe() && S.vs.zoom>=DRAPE_ZOOM; }
+function updateDrape(){
+  const ready=photoGlobe() && S.vs.zoom>=DRAPE_ZOOM && !!deckgl.layerManager?.getLayers().some(l=>
+    (l.id==='near-terrain-tiles'||l.id==='near-coarse-tiles') &&
+    l.state?.tileset?.selectedTiles?.some(t=>t.content?.[0]));
+  // При отсутствии снимков сохраняем линии на обычной сфере.
+  if(drapeReady!==ready){ drapeReady=ready; geoCache=null; }
+}
 const mqCoarse=window.matchMedia('(pointer:coarse)');
 function isMobileGPU(){ return mqCoarse.matches || (navigator.deviceMemory>0 && navigator.deviceMemory<=4); }
 
@@ -5166,8 +5177,20 @@ function ensureGpu(device){
     }
     return g;
   };
-  if(GL3.gpu && GL3.gpu.id===src.id) return uploadCloud(GL3.gpu);
-  const old=GL3.gpu, nu={id:src.id,clouds:GL3.gpu?.clouds};
+  const old=GL3.gpu;
+  // Сеть и декодирование идут параллельно жесту. Загрузка 4K в WebGL
+  // синхронна, поэтому оставляем готовую поверхность до конца движения.
+  if(old && (performance.now()-lastZoomAt<240 || old.uploadFrame===lastBody)) return old;
+  if(old && old.id===src.id) return uploadCloud(old);
+  // У последней ступени уже есть дневной цвет. Рельеф и ночные огни
+  // независимы, их mip-уровни строим в разных кадрах, один раз на всю сцену.
+  if(old && !src.color && src.relief?.width && src.night?.width){
+    const relief=mk(src.relief,false);
+    old.relief.destroy(); old.relief=relief;
+    old.uploadFrame=lastBody;
+    return old;
+  }
+  const nu={id:src.id,clouds:old?.clouds};
   // null — та же текстура, что уже на видеокарте; закрытый ImageBitmap (ширина 0) тоже не заменяет рабочую текстуру
   for(const k of ['color','relief','night']) nu[k]=src[k] && src[k].width>0 ? mk(src[k],k==='color') : old?.[k];
   if(old) for(const k of ['color','relief','night']) if(nu[k]!==old[k]) old[k].destroy();
@@ -5196,6 +5219,9 @@ const EARTH_UBO=`layout(std140) uniform earthUniforms {
   float nightAmb;
   float drift;
   float aurora;
+  float tile;
+  float cover;
+  float zones;
 } earth;
 `;
 // Общая оболочка сияния для диска и неба, около 115 км над Землёй. Декоративная
@@ -5348,13 +5374,11 @@ const earthModule={
   name:'earth',
   vs: EARTH_UBO+'out vec3 earth_vPos;\nout vec3 earth_vNormal;\n',
   fs: EARTH_UBO+EARTH_FS_LIB,
-  // Поверхность не выбирается. Без готового terrain cover обычный picking-код сетки
-  // писал alpha=255 без индекса слоя. Cover возвращает свой цвет раньше; здесь
-  // обнуляем только оставшуюся поверхность перед picking-фильтром (order 99).
+  // Земля не выбирается. Убираем цвет поверхности перед picking-фильтром.
   inject:{'fs:DECKGL_FILTER_COLOR':{order:98,injection:'if (bool(picking.isActive) && !bool(picking.isAttribute)) { color=vec4(0.0); return; }'}},
   uniformTypes:{ sunDir:'vec3<f32>', lit:'f32', camPos:'vec3<f32>', reliefK:'f32', nearGain:'vec3<f32>', slopeMax:'f32',
     nearBias:'vec3<f32>', cloudAmt:'f32', sink:'f32', nightGain:'f32', zoom:'f32', exposure:'f32', cloudLo:'f32', cloudHi:'f32', nightRect:'vec3<f32>', hasNight:'f32', meshSink:'f32', nightAmb:'f32',
-    drift:'f32', aurora:'f32' }
+    drift:'f32', aurora:'f32', tile:'f32', cover:'f32', zones:'f32' }
 };
 function earthProps(device){
   const g=ensureGpu(device); if(!g) return null;
@@ -5464,9 +5488,42 @@ function detailProps(device){
   return props;
 }
 
-/* Дальний вид и локальные фрагменты цвета используют одну сетку и один проход. */
+// Одна программа для сферы и сеток DEM. Масштаб меняет данные и uniform,
+// но не состав шейдеров сцены. Атлас дальнего вида принадлежит только сфере.
+const TILE_SAMPLER={minFilter:'linear',mipmapFilter:'linear',magFilter:'linear',maxAnisotropy:8};
+const NO_DETAIL={grid:[0,0,0,0],row0:[-1,-1,-1],row1:[-1,-1,-1],row2:[-1,-1,-1]};
 class EarthLayer extends deck.BitmapLayer {
-  finalizeState(context){ releaseDetail(); super.finalizeState(context); }
+  initializeState(){
+    super.initializeState();
+    this.getAttributeManager().add({earthNormals:{size:3,noAlloc:true,update:a=>a.value=this.state.mesh.earthNormals}});
+  }
+  _createMesh(){
+    const m=this.props.mesh;
+    if(!m){
+      const globe=super._createMesh();
+      return {...globe,earthNormals:new Float32Array(globe.positions.length)};
+    }
+    const a=m.attributes;
+    return {positions:a.POSITION.value,texCoords:a.TEXCOORD_0.value,earthNormals:a.COLOR_0.value,
+      indices:m.indices.value,vertexCount:m.indices.value.length};
+  }
+  updateState(params){
+    // При повторной загрузке тайла его границы те же, но сетка другая.
+    if(params.props.mesh && params.oldProps.mesh!==params.props.mesh){
+      super.updateState({...params,oldProps:{...params.oldProps,bounds:null}});
+    }else super.updateState(params);
+  }
+  finalizeState(context){
+    if(!this.props.mesh){
+      releaseDetail();
+      ground.zones?.destroy();
+      ground.zones=null; ground.source=null;
+      ground.lines=null; ground.rings=null;
+    }
+    releaseTileNight(this.state);
+    this.state.cover?.destroy();
+    super.finalizeState(context);
+  }
   getShaders(){
     const s=super.getShaders();
     return { ...s, modules:[...s.modules, earthModule, detailModule],
@@ -5475,16 +5532,17 @@ class EarthLayer extends deck.BitmapLayer {
 in vec2 texCoords;
 in vec3 positions;
 in vec3 positions64Low;
+in vec3 earthNormals;
 out vec2 vTexCoord;
 void main(void) {
   geometry.worldPosition = positions;
   geometry.uv = texCoords;
   geometry.pickingColor = vec3(1.0, 0.0, 0.0);
-  // при ближнем виде сфера чуть опускается, чтобы не спорить по глубине с рельефом на уровне моря
-  gl_Position = project_position_to_clipspace(vec3(positions.xy, -earth.sink), positions64Low, vec3(0.0), geometry.position);
+  vec3 p = earth.tile > 0.5 ? positions : vec3(positions.xy, -earth.sink);
+  gl_Position = project_position_to_clipspace(p, positions64Low, vec3(0.0), geometry.position);
   DECKGL_FILTER_GL_POSITION(gl_Position, geometry);
   earth_vPos = geometry.position.xyz;
-  earth_vNormal = vec3(0.0);
+  earth_vNormal = earthNormals;
   vTexCoord = texCoords;
   vec4 color = vec4(0.0);
   DECKGL_FILTER_COLOR(color, geometry);
@@ -5493,47 +5551,182 @@ void main(void) {
 #define SHADER_NAME earth-layer-fragment-shader
 precision highp float;
 uniform sampler2D bitmapTexture;
+uniform sampler2D earthCover;
+uniform sampler2D earthZones;
 in vec2 vTexCoord;
 out vec4 fragColor;
 void main(void) {
-  fragColor = earth_far(detailedDay(bitmapTexture,vTexCoord), vTexCoord);
+  if(earth.tile > 0.5){
+    fragColor = earth_near(texture(bitmapTexture,vTexCoord), vTexCoord);
+    if(earth.zones > 0.5){
+      vec4 z = texture(earthZones,earth_uv(normalize(earth_vPos)));
+      fragColor.rgb = mix(fragColor.rgb,z.rgb,z.a);
+    }
+    if(earth.cover > 0.5){
+      vec4 lines = texture(earthCover,vTexCoord);
+      fragColor.rgb = mix(fragColor.rgb,lines.rgb,lines.a);
+    }
+    fragColor.a *= layer.opacity;
+  }else{
+    fragColor = earth_far(detailedDay(bitmapTexture,vTexCoord), vTexCoord);
+  }
   geometry.uv = vTexCoord;
   DECKGL_FILTER_COLOR(fragColor, geometry);
 }` };
   }
   draw(){
-    const {model}=this.state, ep=earthProps(this.context.device); if(!model || !ep) return;
-    model.shaderInputs.setProps({ bitmap:{ bitmapTexture:GL3.gpu.color, bounds:[0,0,0,0], coordinateConversion:0, desaturate:0, tintColor:[1,1,1], transparentColor:[0,0,0,0] }, earth:ep,detail:detailProps(this.context.device) });
+    const d=this.context.device, {model}=this.state, ep=earthProps(d);
+    if(!model || !ep) return;
+    const tile=!!this.props.mesh, bm=this.props.earthNightTile;
+    const tx=bm && tileNight(d,this.state,bm);
+    // Готовим покрытие вместе с сеткой, иначе на границе масштаба
+    // десятки уже видимых тайлов одновременно попросят текстуры линий.
+    const surface=tile && !ambient.active;
+    const prepared=surface && groundCover(this);
+    const drape=surface && drapeOn();
+    const cover=drape && prepared;
+    const zones=drape && zoneBitmapLayer && groundZones(d);
+    const color=GL3.gpu.color;
+    model.shaderInputs.setProps({
+      bitmap:{bitmapTexture:tile?this.props.image:color,bounds:[0,0,0,0],coordinateConversion:0,desaturate:0,tintColor:[1,1,1],transparentColor:[0,0,0,0]},
+      earth:{...ep,tile:tile?1:0,cover:cover?1:0,zones:zones?1:0,earthCover:cover||color,earthZones:zones||color,
+        earthNightTile:tx||ep.earthNight,nightRect:this.props.earthNightRect||[0,0,1],hasNight:tx?1:0,meshSink:this.props.earthSink||0},
+      detail:tile?{...NO_DETAIL,detailAtlas:color}:detailProps(d)
+    });
     model.draw(this.context.renderPass);
   }
 }
 EarthLayer.layerName='EarthLayer';
 
-/* ближний вид: освещение тайлов рельефа тем же шейдером; выполняется раньше драпировки линий (order), чтобы линии не темнели */
-class EarthShading extends deck.LayerExtension {
-  getShaders(){ return { modules:[earthModule], inject:{
-    'vs:DECKGL_FILTER_GL_POSITION':'earth_vPos = geometry.position.xyz;',
-    'vs:DECKGL_FILTER_COLOR':'earth_vNormal = color.rgb;',   // нормаль в общих координатах (см. terrainMesh)
-    'fs:DECKGL_FILTER_COLOR':{ injection:'color = earth_near(color, geometry.uv);', order:-50 } } }; }
-  draw(){
-    const m=this.state.model, ep=earthProps(this.context.device); if(!m || !ep) return;
-    const bm=this.props.earthNightTile;
-    if(bm && this.state.earthNightSrc!==bm){
-      if(this.state.earthNightTex) this.state.earthNightTex.destroy();
-      const d=this.context.device;
-      this.state.earthNightTex=d.createTexture({ data:bm, width:bm.width, height:bm.height, format:'rgba8unorm', mipLevels:d.getMipLevelCount(bm.width,bm.height),
-        sampler:{ minFilter:'linear', magFilter:'linear', mipmapFilter:'linear', addressModeU:'clamp-to-edge', addressModeV:'clamp-to-edge' } });
-      this.state.earthNightTex.generateMipmapsWebGL(); this.state.earthNightSrc=bm;
-    }
-    const tx=bm ? this.state.earthNightTex : null;
-    m.shaderInputs.setProps({earth:{...ep, earthNightTile:tx || ep.earthNight, nightRect:this.props.earthNightRect || [0,0,1], hasNight:tx?1:0, meshSink:this.props.earthSink||0}});
+// Соседние сетки часто используют один и тот же снимок Black Marble.
+// Последняя сетка освобождает его GPU-копию при вытеснении из кэша.
+const tileNights=new WeakMap();
+function releaseTileNight(state){
+  const entry=state.night;
+  if(!entry) return;
+  state.night=null;
+  if(!--entry.refs){
+    tileNights.delete(entry.src);
+    entry.tex.destroy();
   }
-  finalizeState(){ if(this.state.earthNightTex) this.state.earthNightTex.destroy(); }
 }
-EarthShading.extensionName='EarthShading';
-const EARTH_SHADING=new EarthShading(), TERRAIN_EXT=new deck._TerrainExtension();
-// Different IDs make deck.gl initialize TerrainExtension when a flat overlay switches to draping.
-const drapeProps=id=>({id:id+'-drape',extensions:[TERRAIN_EXT],terrainDrawMode:'drape'});
+function tileNight(device,state,src){
+  if(state.night?.src===src) return state.night.tex;
+  releaseTileNight(state);
+  let entry=tileNights.get(src);
+  if(!entry){
+    const {width,height}=src;
+    const tex=device.createTexture({data:src,width,height,format:'rgba8unorm',mipLevels:device.getMipLevelCount(width,height),
+      sampler:{...groundSampler,mipmapFilter:'linear'}});
+    tex.generateMipmapsWebGL();
+    entry={src,tex,refs:0};
+    tileNights.set(src,entry);
+  }
+  state.night=entry; entry.refs++;
+  return entry.tex;
+}
+
+// Сегменты в нормированных координатах Web Mercator. Индекс по крупным
+// ячейкам один для всех уровней, отдельные списки для границ и движущихся зон.
+function indexGroundLines(paths){
+  const cells=new Map(), N=32;
+  const my=lat=>(1-Math.asinh(Math.tan(Math.max(-85.051129,Math.min(85.051129,lat))*Math.PI/180))/Math.PI)/2;
+  for(const {p,c,w} of paths){
+    if(p.length<2) continue;
+    const style='rgba('+c.slice(0,3).join(',')+','+c[3]/255+')';
+    let a=(p[0][0]+180)/360,b=my(p[0][1]);
+    for(let i=1;i<p.length;i++){
+      const x=(p[i][0]+180)/360,y=my(p[i][1]);
+      const wrap=Math.round(x-a);
+      for(const shift of wrap?[0,wrap]:[0]){
+        const u=a+shift,v=x-wrap+shift;
+        const line={u,b,v,y,style,w};
+        for(let cy=Math.max(0,Math.floor(Math.min(b,y)*N));cy<=Math.min(N-1,Math.floor(Math.max(b,y)*N));cy++){
+          for(let cx=Math.max(0,Math.floor(Math.min(u,v)*N));cx<=Math.min(N-1,Math.floor(Math.max(u,v)*N));cx++){
+            const key=cy*N+cx;
+            if(!cells.has(key)) cells.set(key,[]);
+            cells.get(key).push(line);
+          }
+        }
+      }
+      a=x;b=y;
+    }
+  }
+  return ({x,y,z})=>{
+    const n=2**z,pad=2/256,left=(x-pad)/n,right=(x+1+pad)/n,top=(y-pad)/n,bottom=(y+1+pad)/n;
+    const out=new Set();
+    for(let j=Math.max(0,Math.floor(top*N));j<=Math.min(N-1,Math.floor(bottom*N));j++){
+      for(let i=Math.max(0,Math.floor(left*N));i<=Math.min(N-1,Math.floor(right*N));i++){
+        const cell=cells.get(j*N+i);
+        if(cell) for(const l of cell){
+          if(Math.max(l.u,l.v)>=left && Math.min(l.u,l.v)<=right && Math.max(l.b,l.y)>=top && Math.min(l.b,l.y)<=bottom) out.add(l);
+        }
+      }
+    }
+    return [...out];
+  };
+}
+const ground={};
+const groundSampler={minFilter:'linear',magFilter:'linear',addressModeU:'clamp-to-edge',addressModeV:'clamp-to-edge'};
+function groundZones(device){
+  if(ground.source!==zoneCache.canvas || ground.wall!==zoneCache.wall){
+    if(!ground.zones) ground.zones=device.createTexture({width:ZW,height:ZH,format:'rgba8unorm',sampler:groundSampler});
+    ground.zones.copyExternalImage({image:zoneCache.canvas,width:ZW,height:ZH});
+    ground.source=zoneCache.canvas; ground.wall=zoneCache.wall;
+  }
+  return ground.zones;
+}
+function prepareGroundLines(){
+  if(ground.admin!==geo.admin){
+    const paths=[];
+    for(const [src,rgb,a,w] of [[geo.admin,colors.admin,255,.8],[geo.coast,colors.coast,220,.9],[geo.borders,colors.border,235,1.1]]){
+      const c=[...rgb,a];
+      for(const p of src) paths.push({p,c,w});
+    }
+    ground.base=indexGroundLines(paths);
+    ground.admin=geo.admin;
+  }
+}
+function groundCover(layer){
+  const s=layer.state, idx=layer.props.tile.index, lines=zoneBitmapLayer?zoneCache.lines:null;
+  prepareGroundLines();
+  if(ground.lines!==lines){
+    ground.rings=lines && indexGroundLines(lines);
+    ground.lines=lines;
+    ground.revision=(ground.revision||0)+1;
+  }
+  const same=s.admin===geo.admin;
+  if(same && s.revision===ground.revision) return s.cover;
+  s.revision=ground.revision;
+  const rings=lines?ground.rings(idx):[];
+  if(same && !rings.length && !s.hasRings) return s.cover;
+  s.hasRings=!!rings.length;
+  if(!same){ s.baseLines=ground.base(idx); s.admin=geo.admin; }
+  const list=rings.length?s.baseLines.concat(rings):s.baseLines;
+  if(!list.length){ s.cover?.destroy(); s.cover=null; return null; }
+  const size=256,n=2**idx.z;
+  if(!ground.ctx){
+    const cv=document.createElement('canvas'); cv.width=cv.height=size;
+    ground.ctx=cv.getContext('2d',{willReadFrequently:true});
+  }
+  const g=ground.ctx;
+  g.clearRect(0,0,size,size);
+  g.lineCap='round';
+  let prev=null;
+  for(const l of list){
+    if(!prev || l.style!==prev.style || l.w!==prev.w){
+      if(prev) g.stroke();
+      g.beginPath(); g.strokeStyle=l.style; g.lineWidth=l.w;
+    }
+    g.moveTo((l.u*n-idx.x)*size,(l.b*n-idx.y)*size);
+    g.lineTo((l.v*n-idx.x)*size,(l.y*n-idx.y)*size);
+    prev=l;
+  }
+  g.stroke();
+  if(!s.cover) s.cover=layer.context.device.createTexture({width:size,height:size,format:'rgba8unorm',sampler:groundSampler});
+  s.cover.copyExternalImage({image:g.canvas,width:size,height:size});
+  return s.cover;
+}
 
 /* тайлы рельефа: Terrarium PNG -> регулярная сетка с «юбками» по краям (без воркера loaders.gl: он грузится с unpkg, запрещённого CSP).
    Вода и низины ниже нуля — на уровне моря (их рисует шейдер воды), высоты — с преувеличением RELIEF_EXAG.
@@ -5590,9 +5783,32 @@ function terrainMesh(px, size, idx, G, sink=0){
    пролистали, отменяются, не дойдя до сети), повторы с паузой при 429, 5xx и сбое сети, общий кэш тайлов огней
    (один тайл огней делят до 16–64 ближних тайлов). */
 const TILE_WAIT=110, TILE_RETRY=[700,1600,3200,6000];
+let lastZoomAt=-Infinity;
 function waitAbortable(ms, signal){
-  return new Promise((res,rej)=>{ const ab=()=>rej(new DOMException('Aborted','AbortError'));
-    if(signal && signal.aborted) return ab(); const t=setTimeout(res,ms); if(signal) signal.addEventListener('abort',()=>{ clearTimeout(t); ab(); },{once:true}); });
+  return new Promise((res,rej)=>{
+    const t=setTimeout(()=>{signal?.removeEventListener('abort',ab); res();},ms);
+    const ab=()=>{clearTimeout(t); rej(new DOMException('Aborted','AbortError'));};
+    if(signal?.aborted) return ab();
+    signal?.addEventListener('abort',ab,{once:true});
+  });
+}
+// Выдаём результаты воркеров порциями. Даже при попадании в HTTP-кэш
+// декодированные тайлы не должны одной пачкой занимать весь кадр.
+const readyTiles=[];
+function flushTiles(){
+  let budget=isMobileGPU()?2:4;
+  while(readyTiles.length && budget>0){
+    const job=readyTiles.shift();
+    if(!job.signal?.aborted) budget--;
+    job.resume();
+  }
+  if(readyTiles.length) requestAnimationFrame(flushTiles);
+}
+function tileFrame(signal){
+  return new Promise(resume=>{
+    readyTiles.push({signal,resume});
+    if(readyTiles.length===1) requestAnimationFrame(flushTiles);
+  });
 }
 const getMapTile=({index:{z,x,y},signal})=>tileBitmap('tiles/img/'+z+'/'+x+'/'+y+'.jpg',signal);
 function renderMapTile(props){
@@ -5699,7 +5915,12 @@ class NearTerrainLayer extends deck.TerrainLayer {
   async getTiledTerrainData(tile){
     const {elevationData, texture, grid}=this.props, idx=tile.index, signal=tile.signal;
     const url=t=>t.replace('{z}',idx.z).replace('{x}',idx.x).replace('{y}',idx.y);
+    // Пока колесо или щипок меняет масштаб, подложка видна сразу, а запросы
+    // мелких тайлов промежуточных уровней могут отмениться ещё до отправки.
     await waitAbortable(TILE_WAIT, signal);
+    if(!this.props.coarse){
+      for(let i=0;i<5 && performance.now()-lastZoomAt<TILE_WAIT;i++) await waitAbortable(TILE_WAIT,signal);
+    }
     const dem=demMesh(url(elevationData), idx, grid, signal, this.props.coarse ? COARSE_SINK : 0);
     // без снимка тайл не рисуется (под ним остаётся сфера), иначе в цвет попала бы нормаль из COLOR_0
     const img=tileBitmap(url(texture), signal);
@@ -5708,14 +5929,19 @@ class NearTerrainLayer extends deck.TerrainLayer {
     const rect=[(idx.x-(nx<<k))*f, (idx.y-(ny<<k))*f, f];
     const night=nightBitmap(`tiles/night/${nz}/${nx}/${ny}.png`);
     const [m,t,n]=await Promise.all([dem, img, night]);
+    if(m && t) await tileFrame(signal);
+    if(signal?.aborted){ t?.close(); throw new DOMException('Aborted','AbortError'); }
     if(!(m && t)){ if(t) t.close(); throw new Error('тайл не загрузился: '+url('{z}/{x}/{y}')); }   // ошибка, а не пустой тайл: deck.gl покажет родительский
     return [m,t,n,rect];
   }
   renderSubLayers(props){
-    const l=super.renderSubLayers(props);
-    return l && l.clone({ extensions:[EARTH_SHADING], textureParameters:{ minFilter:'linear', mipmapFilter:'linear', magFilter:'linear', maxAnisotropy:8 },
-      operation: this.props.drape ? 'terrain+draw' : 'draw', earthNightTile:props.data[2]||null, earthNightRect:props.data[3]||null,
-      ...(this.props.coarse ? { earthSink:COARSE_SINK, parameters:{ ...(l.props.parameters||{}), depthBias:16, depthBiasSlopeScale:4 } } : {}) });
+    if(!props.data) return null;
+    const [mesh,image,night,rect]=props.data;
+    const {west,south,east,north}=props.tile.bbox;
+    return new EarthLayer(props,{data:null, image, mesh, bounds:[west,south,east,north],
+      coordinateSystem:deck.COORDINATE_SYSTEM.LNGLAT, earthNightTile:night, earthNightRect:rect,
+      textureParameters:TILE_SAMPLER,
+      ...(this.props.coarse ? { earthSink:COARSE_SINK, parameters:{ ...props.parameters, depthBias:16, depthBiasSlopeScale:4 } } : {}) });
   }
 }
 NearTerrainLayer.layerName='NearTerrainLayer';
@@ -5749,7 +5975,7 @@ class NearTileset extends deck._Tileset2D {
   }
 }
 const NEAR_SUB={ tiles:{ TilesetClass:NearTileset } };   // постоянный объект: новый в каждом кадре пересобирал бы слой
-NearTerrainLayer.defaultProps={ drape:false, grid:64, coarse:false };
+NearTerrainLayer.defaultProps={ grid:64, coarse:false };
 
 // постоянные объекты: новый объект в каждом кадре TerrainLayer считает сменой декодера и перезагружает все тайлы
 const TERRARIUM={ rScaler:256, gScaler:1, bScaler:1/256, offset:-32768 }, EARTH_BOUNDS=[-180,-90,180,90];
@@ -5789,7 +6015,7 @@ function earthLayers(tm){
     // детальным слоем со сдвигом глубины и только пока он догружается: когда он готов, лишние вызовы отрисовки не нужны.
     out.push(new NearTerrainLayer({ id:'near-coarse', coarse:true, visible:!det || !det.isLoaded, elevationData:'tiles/dem/{z}/{x}/{y}.png', texture:'tiles/img/{z}/{x}/{y}.jpg',
       elevationDecoder:TERRARIUM, tileSize:256, minZoom:3, maxZoom:11, material:false, opacity:fade, pickable:false,
-      zoomOffset:(lite?0:zo)-2, maxCacheSize:48, maxRequests:limited?2:4, grid:(mobile||lite)?16:32, drape:false }));
+      zoomOffset:(lite?0:zo)-2, maxCacheSize:48, maxRequests:limited?2:4, grid:(mobile||lite)?16:32 }));
     out.push(new NearTerrainLayer({ id:'near-terrain', _subLayerProps:NEAR_SUB, elevationData:'tiles/dem/{z}/{x}/{y}.png', texture:'tiles/img/{z}/{x}/{y}.jpg',
       elevationDecoder:TERRARIUM,
       tileSize:256, minZoom:3, maxZoom:13, material:false, opacity:fade, pickable:false,
@@ -5800,7 +6026,7 @@ function earthLayers(tm){
       // 20 — быстро и без ответов 429 даже при быстром приближении (проверено с тем же лимитом частоты, что на сервере)
       // запросов, ~12 волн на экран. Тайлы отдаются по HTTP/2, так что больше одновременных запросов не тормозят
       maxRequests: limited ? 4 : (mobile||lite) ? 10 : 20,
-      grid: (mobile||lite) ? 32 : (zo ? 64 : 128), drape:drapeOn() }));   // сетка рельефа на тайл: при 64 на ПК склоны вблизи шли «гребёнкой»
+      grid: (mobile||lite) ? 32 : (zo ? 64 : 128) }));   // сетка рельефа на тайл: при 64 на ПК склоны вблизи шли «гребёнкой»
   }
   return out;
 }
@@ -5901,10 +6127,10 @@ function hiddenByEarth(vp, lon, lat, altM){
 }
 
 /* ================= Космос вокруг глобуса: звёзды, свечение атмосферы, медленное вращение ================= */
-// ESO/S. Brunier и HYG 4.1 в одной галактической проекции, см. docs/sky-sources.md.
+// ESO/S. Brunier, NASA SVS/Gaia и HYG в одной галактической проекции, см. docs/sky-sources.md.
 // Художественный кадр, не карта неба наблюдателя. Растеризуем один раз при смене размера.
 let skyTimer=0, skySize='';
-const galaxy={image:null,stars:null,pending:false};
+const galaxy={image:null,stars:null,pending:false,band:null,loading:0,failed:new Set()};
 async function loadGalaxy(){
   if(galaxy.image || galaxy.pending || (!moonActive && !photoGlobe()) || slowGlobeNetwork()) return;
   galaxy.pending=true;
@@ -5923,25 +6149,60 @@ async function loadGalaxy(){
   }catch{ /* Без сети, WebP или каталога остаётся лёгкое процедурное небо. */ }
   finally{ galaxy.pending=false; }
 }
-function paintGalaxy(g,w,h){
+function skyResolution(w,h,dpr,mobile,limited,level){
+  const lite=limited || level>=2;
+  const budget=lite ? (mobile?1400000:3600000) : (mobile?3300000:9600000);
+  const scale=Math.min(dpr,level?1:mobile?3:2,Math.sqrt(budget/(w*h)));
+  const width=Math.round(w*scale), height=Math.round(h*scale);
+  const band=lite?0:!mobile && !level && Math.hypot(width,height)*1.04>3200?5120:2560;
+  return {width,height,band};
+}
+async function loadSkyBand(width){
+  if(!width || galaxy.loading || galaxy.failed.has(width) || galaxy.band?.naturalWidth>=width) return;
+  galaxy.loading=width;
+  try{
+    const image=new Image();
+    image.decoding='async'; image.fetchPriority='low';
+    image.src='assets/sky/galaxy-v1-'+width+'.webp';
+    await image.decode();
+    if(image.naturalWidth!==width || image.naturalHeight!==width*0.3) throw Error('sky band size');
+    galaxy.band=image;
+  }catch{ galaxy.failed.add(width); } // Базовая панорама и каталог остаются на экране.
+  finally{ galaxy.loading=0; scheduleSpace(); }
+}
+function paintGalaxy(g,w,h,k){
   const stars=galaxy.stars, side=Math.hypot(w,h)*1.04;
   const angle=-Math.atan2(h,w)*(0.84+0.32*Math.max(0,1-w/h)), cos=Math.cos(angle), sin=Math.sin(angle);
   g.fillStyle='#030713'; g.fillRect(0,0,w,h);
   g.save();
   g.translate(w/2,h/2); g.rotate(angle);
-  g.globalAlpha=0.57;
+  g.globalAlpha=galaxy.band?0.34:0.57;
   g.drawImage(galaxy.image,-side/2,-side/2,side,side);
+  if(galaxy.band){
+    g.globalCompositeOperation='lighter';
+    g.globalAlpha=0.33;
+    g.imageSmoothingQuality=side*k<galaxy.band.naturalWidth*0.75?'high':'low';
+    g.drawImage(galaxy.band,-side/2,-side*0.15,side,side*0.3);
+  }
   g.restore();
-  // Слабые звёзды отсеиваем по площади в CSS-пикселях. В каталоге яркие идут первыми.
-  const limit=Math.min(7,5.95+Math.max(0,Math.log2(w*h/310000))*0.47);
+  // На маленьком экране не заполняем небо точками даже при очень высоком DPR.
+  const pixels=w*h*Math.min(k,isMobileGPU()?1.25:2)**2;
+  const limit=Math.min(8.12,5.95+Math.max(0,Math.log2(pixels/310000))*0.47);
+  const ky=g.canvas.height/h;
   for(let off=8;off<stars.byteLength;off+=6){
     const mag=stars.getUint8(off+4)/25-2;
     if(mag>limit) break;
     const u=(stars.getUint16(off,true)/65535-0.5)*side, v=(stars.getUint16(off+2,true)/65535-0.5)*side;
-    const x=w/2+u*cos-v*sin, y=h/2+u*sin+v*cos;
+    const x=(Math.floor((w/2+u*cos-v*sin)*k)+0.5)/k;
+    const y=(Math.floor((h/2+u*sin+v*cos)*ky)+0.5)/ky;
     if(x < -12 || x>w+12 || y < -12 || y>h+12) continue;
     const bv=stars.getUint8(off+5);
     const color=bv<47?'#adccff':bv<80?'#d5e6ff':bv<122?'#f8f6f1':bv<165?'#ffe6c9':'#ffceab';
+    if(mag>=7){
+      g.globalAlpha=(0.33-0.15*(mag-7))*Math.min(1,k*k/1.6); g.fillStyle=color;
+      g.fillRect(x-0.5/k,y-0.5/ky,1/k,1/ky);
+      continue;
+    }
     const bright=Math.min(1,Math.max(0,(7.3-mag)/6)**1.55);
     if(mag<3.8){
       const r=3+8*bright, halo=g.createRadialGradient(x,y,0,x,y,r);
@@ -5950,7 +6211,13 @@ function paintGalaxy(g,w,h){
       g.globalAlpha=0.88; g.fillStyle=halo; g.fillRect(x-r,y-r,2*r,2*r);
     }
     g.globalAlpha=Math.min(1,0.44+bright*1.35); g.fillStyle=color;
-    g.beginPath(); g.arc(x,y,0.39+bright*1.02,0,Math.PI*2); g.fill();
+    const radius=0.39+bright*1.02;
+    if(radius*k<0.65){
+      g.globalAlpha*=Math.min(1,Math.PI*(radius*k)**2);
+      g.fillRect(x-0.5/k,y-0.5/ky,1/k,1/ky);
+    }else{
+      g.beginPath(); g.arc(x,y,radius,0,Math.PI*2); g.fill();
+    }
   }
   g.globalAlpha=1;
   let credit=$('#skyCredit');
@@ -5962,20 +6229,24 @@ function paintGalaxy(g,w,h){
   }
   credit.hidden=S.view!=='globe';
   $('#starfield').dataset.photo='true';
+  $('#starfield').dataset.band=galaxy.band?.naturalWidth||0;
 }
 function paintSpace(){
   const cv=$('#starfield');
-  if(cv.hidden) return;
-  const w=Math.ceil(innerWidth*1.06), h=Math.ceil(innerHeight*1.06);
-  const k=Math.min(devicePixelRatio||1,2,Math.sqrt((isMobileGPU()?1400000:3600000)/(w*h)));
-  const size=[w,h,k,!!galaxy.image].join('/');
+  if(cv.hidden || !innerWidth || !innerHeight) return;
+  const w=innerWidth*1.06, h=innerHeight*1.06;
+  const {width,height,band}=skyResolution(w,h,devicePixelRatio||1,isMobileGPU(),!galaxy.image || slowGlobeNetwork(),PERFQ.level);
+  if(band && (moonActive || photoGlobe())) loadSkyBand(band);
+  const size=[w,h,width,height,!!galaxy.image,galaxy.band?.naturalWidth].join('/');
   if(skySize===size) return;
   const g=cv.getContext('2d',{alpha:false});
   if(!g) return;
   skySize=size;
-  cv.width=Math.ceil(w*k); cv.height=Math.ceil(h*k);
-  g.scale(k,k);
-  if(galaxy.image){ paintGalaxy(g,w,h); return; }
+  if(cv.width!==width) cv.width=width;
+  if(cv.height!==height) cv.height=height;
+  g.setTransform(width/w,0,0,height/h,0,0);
+  g.globalAlpha=1;
+  if(galaxy.image){ paintGalaxy(g,w,h,width/w); return; }
   let seed=3819;
   const rand=()=>{ seed=seed*16807%2147483647; return seed/2147483647; };
   const dust=document.createElement('canvas'), scale=Math.min(0.5,280/Math.max(w,h));
@@ -6054,7 +6325,9 @@ function positionSpace(){
   // Фото и каталог смещаются как единый слой. Граница ±180° проходит без скачка.
   const lon=S.vs.longitude*D2R, lat=S.vs.latitude*D2R;
   const x=2.5*Math.sin(lon)*Math.cos(lat), y=1.8*Math.sin(lat)+0.75*Math.cos(lon);
-  cv.style.transform='translate3d('+x.toFixed(3)+'%,'+y.toFixed(3)+'%,0)';
+  const dpr=devicePixelRatio||1;
+  const dx=Math.round(innerWidth*0.0106*x*dpr)/dpr, dy=Math.round(innerHeight*0.0106*y*dpr)/dpr;
+  cv.style.transform='translate3d('+dx+'px,'+dy+'px,0)';
 }
 // Диаметр диска в CSS-пикселях при нулевом наклоне. В GlobeView масштаб зависит от широты.
 function fitEarthZoom(lat,ambientView){
@@ -6915,6 +7188,7 @@ try{ PERFQ.level=Math.min(2, +sessionStorage.getItem('rassvet.q')||0); }catch(e)
 function applyQuality(announce){
   if(!deckgl) return;
   if(PERFQ.level>=1) deckgl.setProps({useDevicePixels:1});   // 1-я ступень: без ретины; 2-я: проще сетка и меньше тайлов рельефа
+  scheduleSpace();
   try{ sessionStorage.setItem('rassvet.q', PERFQ.level); }catch(e){}
   if(announce) toast(t('perf.lite'), 4000);
 }
@@ -7158,7 +7432,11 @@ function fmtKm(km){
 function updateAlti(){
   const box=$('#alti'); if(!box) return;
   const G=S.view==='globe'; box.classList.toggle('flat', !G);
-  if(G){ const a=camAltKm(); if(a){ $('#altiKm').textContent=fmtKm(a); $('#altiPtr').style.top=(altF(a)*100).toFixed(2)+'%'; } renderAltiMarks(); }
+  if(G){
+    if(!altiKey || performance.now()-lastZoomAt>150) renderAltiMarks();
+    const a=camAltKm();
+    if(a){ const km=$('#altiKm'), label=fmtKm(a); if(km.textContent!==label) km.textContent=label; $('#altiPtr').style.top=(altF(a)*100).toFixed(2)+'%'; }
+  }
   // масштаб: в 2D всегда, на глобусе — когда он крупный и кривизна уже не мешает мерить
   const sb=$('#scaleBar'), ppk=(!G || S.vs.zoom>=3) ? pxPerKm() : 0;
   if(ppk>0){
@@ -7239,6 +7517,10 @@ function init(){
     parent:$('#map'), views:makeView(), viewState:clampVS(S.vs), controller:ctrlFor(S.view), layers:[], pickingRadius:8, useDevicePixels:Math.min(window.devicePixelRatio||1, mqCoarse.matches?1.5:2),   // телефон: 1,5 вместо 2 — на ~44 % меньше пикселей, разница на глаз не видна
    
     onViewStateChange:({viewState, interactionState})=>{ if(interactionState && (interactionState.isDragging || interactionState.isZooming || interactionState.isPanning || interactionState.isRotating)) pushView(true);
+      if(S.view==='globe' && viewState.zoom!==S.vs.zoom){
+        lastZoomAt=performance.now();
+        if(interactionState?.isZooming && viewState.transitionDuration) viewState={...viewState,transitionDuration:reduceMotion.matches?0:75};
+      }
       if(ambient.active){
         if(ambient.flight) setRoute('orbit');
         S.vs=clampVS(viewState); deckgl.setProps({viewState:S.vs});

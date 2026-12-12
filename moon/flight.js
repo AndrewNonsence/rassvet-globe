@@ -83,7 +83,9 @@ export function createFlight(dialog,control,restore){
     if(phase!=null) scene.phase=phase;
     if(!reduced.matches){
       const x=2*Math.sin(scene.lon*Math.PI/180), y=1.5*Math.sin(scene.tilt*Math.PI/180);
-      sky.style.translate=x.toFixed(3)+'% '+y.toFixed(3)+'%';
+      const dpr=devicePixelRatio||1;
+      const dx=Math.round(innerWidth*0.0106*x*dpr)/dpr, dy=Math.round(innerHeight*0.0106*y*dpr)/dpr;
+      sky.style.translate=dx+'px '+dy+'px';
     }
     if(!light.hidden && phase==null) slider.value=scene.phase;
     control().setCinema({phase:scene.phase,earth:scene.earth,quality},scene);
