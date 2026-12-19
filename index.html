@@ -761,6 +761,8 @@ html.redmode .m3d[open]::after{content:'';position:fixed;inset:0;background:rgb(
 .amarks button::before{content:'';position:absolute;left:2px;top:50%;width:9px;height:1px;background:currentColor;opacity:.8}
 .amarks button:hover,.amarks button:focus-visible{color:var(--text)}
 .aptr{position:absolute;left:0;width:13px;height:13px;margin-top:-6.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent);pointer-events:none}
+/* Изолируем меняющиеся при зуме индикаторы от растеризации всей панели. */
+#altiPtr,#altiKm,#scaleBar,#navBack{will-change:transform}
 .azoom{display:flex;gap:4px}
 .azoom button{flex:1;height:30px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text);font-size:18px;line-height:1;cursor:pointer;padding:0}
 .azoom button:hover{border-color:var(--muted)}
@@ -1385,7 +1387,12 @@ const cfgT = (o,k) => (LANG==='en' && o[k+'_en']) ? o[k+'_en'] : (o[k]||'');
 const ruOne = n => n%10===1 && n%100!==11, ruFew = n => n%10>=2 && n%10<=4 && (n%100<12 || n%100>14);
 const ruPl = (n,one,few,many) => ruOne(n)?one:ruFew(n)?few:many;
 const enPl = (n,one,many) => n===1?one:many;
-const nf = (v,d) => Number(v).toLocaleString(LOC(),{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
+const numberFormats=new Map();
+function nf(v,d=0){
+  const key=LOC()+'/'+d;
+  if(!numberFormats.has(key)) numberFormats.set(key,new Intl.NumberFormat(LOC(),{minimumFractionDigits:d,maximumFractionDigits:d}));
+  return numberFormats.get(key).format(Number(v));
+}
 const I18N = {
 ru:{
   'theme.light':'Светлая тема',
@@ -2396,7 +2403,70 @@ function drawBase(){
 }
 
 /* ================= Deck ================= */
-const ctrlFor = v => ({ inertia:300, scrollZoom: v==='globe' ? {smooth:!reduceMotion.matches, speed:0.01} : {smooth:true, speed:0.012}, keyboard:true, doubleClickZoom:true,
+// deck.gl 9.4 запускает отдельный переход на каждое событие wheel. При частых
+// событиях следующий переход начинается с промежуточного масштаба и теряет остаток.
+// Ведём одну цель в единицах zoom. Первое движение отдаём Deck до следующего кадра.
+let zoomMotion=null;
+function stopZoom(){
+  if(zoomMotion) cancelAnimationFrame(zoomMotion.frame);
+  zoomMotion=null;
+}
+function advanceZoom(delta,ms,apply){
+  const z=S.vs.zoom, pending=zoomMotion?.current===z ? zoomMotion.remaining : 0;
+  stopZoom();
+  // При смене направления не продолжаем старое движение даже на один кадр.
+  const change=(pending+delta)*delta>0 ? pending+delta : delta;
+  const target=clampVS({...S.vs,zoom:clampZoom(z+change)}).zoom;
+  if(target===z) return;
+  if(!ms || reduceMotion.matches){ apply(target); return; }
+  const motion=zoomMotion={current:z,remaining:target-z}, start=performance.now();
+  const tail=Math.sign(change)*Math.min(0.36,Math.abs(target-z)*0.72);
+  function step(){
+    if(zoomMotion!==motion) return;
+    if(motion.current!==S.vs.zoom || moonActive || M3D){ stopZoom(); return; }
+    const t=Math.min(1,(performance.now()-start)/ms);
+    // У глобуса Deck сам корректирует масштаб по широте под курсором.
+    // Расходуем только запрошенный шаг, без повторной компенсации широты.
+    const remaining=tail*(1-t)**2;
+    apply(motion.current+motion.remaining-remaining);
+    motion.remaining=remaining;
+    motion.current=S.vs.zoom;
+    if(t<1) motion.frame=requestAnimationFrame(step);
+    else zoomMotion=null;
+  }
+  step();
+}
+// Оставляем Deck преобразование точки под курсором, ограничения проекции,
+// перетаскивание и жесты. Меняем только ход колеса у двух контроллеров 9.4.
+const wheelController=Base=>class extends Base {
+  handleEvent(e){
+    if(e.type!=='wheel') stopZoom();
+    return super.handleEvent(e);
+  }
+  finalize(){ stopZoom(); super.finalize(); }
+  _onWheel(e){
+    if(!this.scrollZoom || (this.trackpadGesture && e.device!=='mouse')) return false;
+    const point=this.getCenter(e);
+    if(!this.isPointInBounds(point,e)) return false;
+    e.srcEvent.preventDefault();
+    const pos=this.getZoomPosition(point), n=Math.abs(e.delta);
+    if(!n || !Number.isFinite(n)) return true;
+    // Сохраняем чувствительность одного деления, в том числе когда браузер
+    // объединил несколько делений в одно событие. Тачпад уже даёт плавные шаги.
+    const speed=this.scrollZoom.speed;
+    const unit=x=>Math.log2(2/(1+Math.exp(-x*speed)));
+    const dz=Math.sign(e.delta)*(Math.floor(n/100)*unit(100)+unit(n%100));
+    advanceZoom(dz,n<40?0:78,zoom=>{
+      this._controllerState=undefined; // как в handleEvent, но и между кадрами анимации
+      const state=this.controllerState.zoom({pos,scale:2**(zoom-S.vs.zoom)});
+      this.updateViewport(state,{transitionDuration:0},{isZooming:true,isPanning:true});
+      this._setInteractionState({isZooming:false,isPanning:false});
+    });
+    return true;
+  }
+};
+const GlobeWheel=wheelController(deck._GlobeController), MapWheel=wheelController(deck.MapController);
+const ctrlFor = v => ({ type:v==='globe'?GlobeWheel:MapWheel, inertia:300, scrollZoom:{speed:v==='globe'?0.01:0.012}, keyboard:true, doubleClickZoom:true,
   ...(v==='globe' ? {dragRotate:true, multiTouchDrag:'rotate'} : {dragRotate:false, touchRotate:false}) });   // глобус: правая кнопка / Shift / два пальца — наклон
 function makeView(){
   // Дальняя плоскость GlobeView по умолчанию проходит у обратной стороны Земли и обрезает высокие орбиты.
@@ -2646,6 +2716,7 @@ function pxPerKm(){
   return Number.isFinite(v) ? v : 0;
 }
 function bodyGap(now){
+  if(S.view==='globe' && GL3.gpu?.stripe && now-lastZoomAt>=240) return 0;
   if(ambient.active && !POINTERS.size && now-viewMovedAt>450){
     if(!autoRotateOn(now) && !ambient.sats && S.time.live && !detailCache.pending.size) return 500;
     return 1000/(isMobileGPU() || PERFQ.level ? 24 : 30);
@@ -2692,7 +2763,9 @@ function tickBody(){
   if(pendingFly>=0 && valid[pendingFly]){ flyTo(pendingFly); pendingFly=-1; }
   followTick();
   computeSatLabels(); const p2=performance.now();
-  if(labelsDirty && now-lastLabelT>90){ if(computeGeoLabels()){ labelsDirty=false; lastLabelT=now; geoCache=null; } }
+  // Deck двигает подписи вместе с камерой. Во время зума реже пересчитываем
+  // только их взаимные перекрытия, после остановки сразу возвращаем обычный ритм.
+  if(labelsDirty && now-lastLabelT>(now-lastZoomAt<90?180:90)){ if(computeGeoLabels()){ labelsDirty=false; lastLabelT=now; geoCache=null; } }
   updateDrape();
   if(!geoCache) geoCache=geoLayers();
   const sl=satLayers(T.sim); const p3=performance.now();
@@ -4741,6 +4814,7 @@ function setOrbitScale(on){
 }
 function setView(v){
   if(S.view===v) return;
+  stopZoom();
   if(v==='map' && S.trueScale) setOrbitScale(false);
   if(v==='map' && (FOLLOW_MODES[FOLLOW.mode]||{}).globe) stopFollow(true);   // в 2D нет наклона и модели
   S.view=v; $('#v2d').setAttribute('aria-pressed',String(v==='map')); $('#v3d').setAttribute('aria-pressed',String(v==='globe'));
@@ -5163,10 +5237,10 @@ async function loadGlobeClouds(){
 /* Clouds are optional. A neutral binding keeps the shader complete before their first load. */
 function ensureGpu(device){
   const src=GL3.tex; if(!src) return null;
+  const sampler={ minFilter:'linear', magFilter:'linear', mipmapFilter:'linear', addressModeU:'repeat', addressModeV:'clamp-to-edge', maxAnisotropy:16 };
   const mk=(bmp,srgb)=>{
     const t=device.createTexture({ data:bmp, width:bmp.width, height:bmp.height, format:srgb?'rgba8unorm-srgb':'rgba8unorm',
-      mipLevels:device.getMipLevelCount(bmp.width,bmp.height),
-      sampler:{ minFilter:'linear', magFilter:'linear', mipmapFilter:'linear', addressModeU:'repeat', addressModeV:'clamp-to-edge', maxAnisotropy:16 } });
+      mipLevels:device.getMipLevelCount(bmp.width,bmp.height), sampler });
     t.generateMipmapsWebGL(); if(bmp.close) bmp.close(); return t;
   };
   const uploadCloud=g=>{
@@ -5182,6 +5256,41 @@ function ensureGpu(device){
   // синхронна, поэтому оставляем готовую поверхность до конца движения.
   if(old && (performance.now()-lastZoomAt<240 || old.uploadFrame===lastBody)) return old;
   if(old && old.id===src.id) return uploadCloud(old);
+  // Только последняя ступень. Не заменяем готовую текстуру, пока полосы
+  // по 4 МиБ и mip-уровни новой не готовы. В кадре загружаем одну полосу
+  // независимо от числа видимых сеток. При новом жесте продолжаем после него.
+  if(old && !src.color && !old.stripeFailed && typeof createImageBitmap==='function'){
+    const key=src.relief?.width?'relief':'night', bmp=src[key];
+    if(bmp?.width>=4096){
+      old.uploadFrame=lastBody;
+      const {width,height}=bmp;
+      try{
+        const job=old.stripe??={y:0,texture:device.createTexture({width,height,format:'rgba8unorm',
+          mipLevels:device.getMipLevelCount(width,height),sampler})};
+        if(job.failed) throw job.failed;
+        if(job.part){
+          const part=job.part;
+          job.texture.copyExternalImage({image:part,width,height:part.height,y:job.y});
+          job.y+=part.height; part.close(); job.part=null;
+        }
+        if(job.y===height){
+          job.texture.generateMipmapsWebGL();
+          old[key].destroy(); old[key]=job.texture; bmp.close(); old.stripe=null;
+          if(key==='night') old.id=src.id;
+        }else if(!job.pending){
+          job.pending=true;
+          createImageBitmap(bmp,0,job.y,width,Math.min(256,height-job.y),
+            {colorSpaceConversion:'none',premultiplyAlpha:'none'}).then(part=>{
+            job.part=part; job.pending=false;
+          },err=>{ job.failed=err; });
+        }
+      }catch(e){
+        old.stripe?.part?.close(); old.stripe?.texture.destroy();
+        old.stripe=null; old.stripeFailed=true; // на следующем кадре — обычная загрузка целиком
+      }
+      return old;
+    }
+  }
   // У последней ступени уже есть дневной цвет. Рельеф и ночные огни
   // независимы, их mip-уровни строим в разных кадрах, один раз на всю сцену.
   if(old && !src.color && src.relief?.width && src.night?.width){
@@ -5577,7 +5686,8 @@ void main(void) {
   draw(){
     const d=this.context.device, {model}=this.state, ep=earthProps(d);
     if(!model || !ep) return;
-    const tile=!!this.props.mesh, bm=this.props.earthNightTile;
+    const tile=!!this.props.mesh, night=this.props.earthNightTile;
+    const bm=night && S.night && nightBitmap(night);
     const tx=bm && tileNight(d,this.state,bm);
     // Готовим покрытие вместе с сеткой, иначе на границе масштаба
     // десятки уже видимых тайлов одновременно попросят текстуры линий.
@@ -5588,6 +5698,9 @@ void main(void) {
     const zones=drape && zoneBitmapLayer && groundZones(d);
     const color=GL3.gpu.color;
     model.shaderInputs.setProps({
+      // Прозрачность меняется при каждом шаге. Передаём её при рисовании,
+      // чтобы TileLayer не пересоздавал все подслои из кэша при смене opacity.
+      layer:{opacity:tile?nearFade():1},
       bitmap:{bitmapTexture:tile?this.props.image:color,bounds:[0,0,0,0],coordinateConversion:0,desaturate:0,tintColor:[1,1,1],transparentColor:[0,0,0,0]},
       earth:{...ep,tile:tile?1:0,cover:cover?1:0,zones:zones?1:0,earthCover:cover||color,earthZones:zones||color,
         earthNightTile:tx||ep.earthNight,nightRect:this.props.earthNightRect||[0,0,1],hasNight:tx?1:0,meshSink:this.props.earthSink||0},
@@ -5782,7 +5895,7 @@ function terrainMesh(px, size, idx, G, sink=0){
    лимит кончался: тайл без данных оставался дырой. Поэтому: короткая пауза перед запросом (тайлы, мимо которых
    пролистали, отменяются, не дойдя до сети), повторы с паузой при 429, 5xx и сбое сети, общий кэш тайлов огней
    (один тайл огней делят до 16–64 ближних тайлов). */
-const TILE_WAIT=110, TILE_RETRY=[700,1600,3200,6000];
+const TILE_WAIT=80, TILE_RETRY=[700,1600,3200,6000];
 let lastZoomAt=-Infinity;
 function waitAbortable(ms, signal){
   return new Promise((res,rej)=>{
@@ -5810,7 +5923,22 @@ function tileFrame(signal){
     if(readyTiles.length===1) requestAnimationFrame(flushTiles);
   });
 }
-const getMapTile=({index:{z,x,y},signal})=>tileBitmap('tiles/img/'+z+'/'+x+'/'+y+'.jpg',signal);
+// Одно окно после движения на всю очередь. Когда камера остановилась,
+// следующие партии начинают загрузку без таймера. Долгий жест не блокирует
+// подгрузку навсегда, устаревшие запросы по-прежнему отменяет TileLayer.
+async function waitForZoom(signal,quiet=TILE_WAIT){
+  const deadline=performance.now()+480;
+  for(;;){
+    if(signal?.aborted) throw new DOMException('Aborted','AbortError');
+    const wait=Math.min(deadline,lastZoomAt+quiet)-performance.now();
+    if(wait<=0) return;
+    await waitAbortable(wait,signal);
+  }
+}
+const getMapTile=async ({index:{z,x,y},signal})=>{
+  await waitForZoom(signal);
+  return tileBitmap('tiles/img/'+z+'/'+x+'/'+y+'.jpg',signal);
+};
 function renderMapTile(props){
   if(!props.data) return null;
   const {west,south,east,north}=props.tile.bbox;
@@ -5904,12 +6032,27 @@ function demMesh(url, idx, grid, signal, sink=0){
     w.postMessage({id, url:new URL(url, location.href).href, idx:{x:idx.x, y:idx.y, z:idx.z}, grid, sink});
   });
 }
+// Огни нужны только видимым сеткам. До готовности шейдер использует глобальную
+// ночную текстуру. Запросы не занимают слоты рельефа и не задерживают снимок.
 const NIGHT_TILES=new Map();
-function nightBitmap(u){
-  let p=NIGHT_TILES.get(u);
-  if(!p){ p=tileBitmap(u,null,{premultiplyAlpha:'none'}).catch(()=>null).then(b=>{ if(!b) NIGHT_TILES.delete(u); return b; });
-    NIGHT_TILES.set(u,p); if(NIGHT_TILES.size>64) NIGHT_TILES.delete(NIGHT_TILES.keys().next().value); }
-  return p;
+let nightLoading=0;
+function nightBitmap(tile){
+  if(tile.entry) return tile.entry.bitmap;
+  let entry=NIGHT_TILES.get(tile.url);
+  if(!entry){
+    if(performance.now()-lastZoomAt<TILE_WAIT || nightLoading>=(slowGlobeNetwork()?2:6)) return null;
+    entry={bitmap:null};
+    NIGHT_TILES.set(tile.url,entry);
+    if(NIGHT_TILES.size>64) NIGHT_TILES.delete(NIGHT_TILES.keys().next().value);
+    nightLoading++;
+    tileBitmap(tile.url,null,{premultiplyAlpha:'none'}).catch(()=>null).then(b=>{
+      nightLoading--;
+      entry.bitmap=b;
+      if(!b && NIGHT_TILES.get(tile.url)===entry) NIGHT_TILES.delete(tile.url);
+    });
+  }
+  tile.entry=entry;
+  return entry.bitmap;
 }
 class NearTerrainLayer extends deck.TerrainLayer {
   async getTiledTerrainData(tile){
@@ -5917,22 +6060,19 @@ class NearTerrainLayer extends deck.TerrainLayer {
     const url=t=>t.replace('{z}',idx.z).replace('{x}',idx.x).replace('{y}',idx.y);
     // Пока колесо или щипок меняет масштаб, подложка видна сразу, а запросы
     // мелких тайлов промежуточных уровней могут отмениться ещё до отправки.
-    await waitAbortable(TILE_WAIT, signal);
-    if(!this.props.coarse){
-      for(let i=0;i<5 && performance.now()-lastZoomAt<TILE_WAIT;i++) await waitAbortable(TILE_WAIT,signal);
-    }
+    await waitForZoom(signal,this.props.coarse?24:TILE_WAIT);
     const dem=demMesh(url(elevationData), idx, grid, signal, this.props.coarse ? COARSE_SINK : 0);
     // без снимка тайл не рисуется (под ним остаётся сфера), иначе в цвет попала бы нормаль из COLOR_0
     const img=tileBitmap(url(texture), signal);
     // огни городов ~500 м: тайл Black Marble уровня не выше 8 и прямоугольник этого тайла в нём
     const k=Math.max(0,idx.z-8), nz=idx.z-k, nx=idx.x>>k, ny=idx.y>>k, f=1/(1<<k);
     const rect=[(idx.x-(nx<<k))*f, (idx.y-(ny<<k))*f, f];
-    const night=nightBitmap(`tiles/night/${nz}/${nx}/${ny}.png`);
-    const [m,t,n]=await Promise.all([dem, img, night]);
+    const night={url:`tiles/night/${nz}/${nx}/${ny}.png`};
+    const [m,t]=await Promise.all([dem, img]);
     if(m && t) await tileFrame(signal);
     if(signal?.aborted){ t?.close(); throw new DOMException('Aborted','AbortError'); }
     if(!(m && t)){ if(t) t.close(); throw new Error('тайл не загрузился: '+url('{z}/{x}/{y}')); }   // ошибка, а не пустой тайл: deck.gl покажет родительский
-    return [m,t,n,rect];
+    return [m,t,night,rect];
   }
   renderSubLayers(props){
     if(!props.data) return null;
@@ -5974,7 +6114,17 @@ class NearTileset extends deck._Tileset2D {
     return cur.filter(t=>{ for(let z=t.z-1,x=t.x>>1,y=t.y>>1; z>=0; z--,x>>=1,y>>=1) if(keys.has(z+'/'+x+'/'+y)) return false; return true; });
   }
 }
-const NEAR_SUB={ tiles:{ TilesetClass:NearTileset } };   // постоянный объект: новый в каждом кадре пересобирал бы слой
+// При коротком отдалении сохраняем уже загруженные сетки. В deck.gl 9.4
+// TileLayer ниже своего minZoom уничтожает ВСЕ подслои, а при возвращении
+// пересоздаёт их за один кадр. Порог 3 задаём только при выборе тайлов.
+const parkableTiles=Base=>class extends Base {
+  getTileIndices(opts){
+    return nearFade()<=0?[]:super.getTileIndices({...opts,minZoom:3});
+  }
+};
+const NEAR_SUB={ tiles:{ TilesetClass:parkableTiles(NearTileset) } };
+const COARSE_SUB={ tiles:{ TilesetClass:parkableTiles(deck._Tileset2D) } };
+let keepTerrainUntil=0;
 NearTerrainLayer.defaultProps={ grid:64, coarse:false };
 
 // постоянные объекты: новый объект в каждом кадре TerrainLayer считает сменой декодера и перезагружает все тайлы
@@ -6003,9 +6153,12 @@ function earthLayers(tm){
   // ближние тайлы готовы и закрывают экран — сферу глобуса под ними не рисуем: её шейдер считает каждый пиксель экрана
   const det=fade>0 && deckgl && deckgl.layerManager ? deckgl.layerManager.getLayers().find(l=>l.id==='near-terrain-tiles') : null;
   // только почти отвесный взгляд: под наклоном на малом масштабе тайлы не доходят до горизонта, и без сферы там дыры
-  const nearReady=fade>=1 && det && det.isLoaded && S.vs.pitch<=25 && nearCovered(det);
+  const covered=det && det.isLoaded && nearCovered(det);
+  const nearReady=fade>=1 && covered && S.vs.pitch<=25;
   const out=[ new EarthLayer({ id:'earth', bounds:EARTH_BOUNDS, _imageCoordinateSystem:deck.COORDINATE_SYSTEM.LNGLAT, visible:!nearReady }) ];
-  if(fade>0){
+  const now=performance.now();
+  if(fade>0) keepTerrainUntil=now+(isMobileGPU()?1500:5000);
+  if(fade>0 || now<keepTerrainUntil){
     const mobile=isMobileGPU();
     const limited=slowGlobeNetwork();
     const zo=(!mobile && !limited && globeDpr()>1.5) ? 1 : 0;
@@ -6013,12 +6166,12 @@ function earthLayers(tm){
     // подложка: те же источники на 2 уровня крупнее (в 16 раз меньше тайлов) — грузится за доли секунды и закрывает
     // место, пока не пришли детальные тайлы, вместо размытой текстуры глобуса (~10 км на пиксель). Рисуется под
     // детальным слоем со сдвигом глубины и только пока он догружается: когда он готов, лишние вызовы отрисовки не нужны.
-    out.push(new NearTerrainLayer({ id:'near-coarse', coarse:true, visible:!det || !det.isLoaded, elevationData:'tiles/dem/{z}/{x}/{y}.png', texture:'tiles/img/{z}/{x}/{y}.jpg',
-      elevationDecoder:TERRARIUM, tileSize:256, minZoom:3, maxZoom:11, material:false, opacity:fade, pickable:false,
+    out.push(new NearTerrainLayer({ id:'near-coarse', coarse:true, _subLayerProps:COARSE_SUB, visible:!covered, elevationData:'tiles/dem/{z}/{x}/{y}.png', texture:'tiles/img/{z}/{x}/{y}.jpg',
+      elevationDecoder:TERRARIUM, tileSize:256, minZoom:0, maxZoom:11, material:false, pickable:false,
       zoomOffset:(lite?0:zo)-2, maxCacheSize:48, maxRequests:limited?2:4, grid:(mobile||lite)?16:32 }));
     out.push(new NearTerrainLayer({ id:'near-terrain', _subLayerProps:NEAR_SUB, elevationData:'tiles/dem/{z}/{x}/{y}.png', texture:'tiles/img/{z}/{x}/{y}.jpg',
       elevationDecoder:TERRARIUM,
-      tileSize:256, minZoom:3, maxZoom:13, material:false, opacity:fade, pickable:false,
+      tileSize:256, minZoom:0, maxZoom:13, material:false, pickable:false,
       // кэш больше, чем тайлов на экране: при наклоне камеры виду нужно 105–140 тайлов, и при лимите 128 слой
       // выбрасывал только что загруженные — вместо гор были размытые облака глобуса
       zoomOffset: lite?0:zo, maxCacheSize: (mobile||lite)?160:256,   // ≈0,3 / 1,3 МБ видеопамяти на тайл
@@ -7365,6 +7518,7 @@ function renderMiniLegend(rows){
 }
 const defaultZoom = () => fitEarthZoom(30,false);
 function flyView(v, o={}){
+  stopZoom();
   if(!o.noPush) pushView();
   const lon=nearAngle(v.longitude ?? S.vs.longitude, S.vs.longitude);
   S.vs={...S.vs, ...v, longitude:lon, transitionDuration:o.ms||900, transitionEasing:EASE, transitionInterpolator:new deck.LinearInterpolator(['longitude','latitude','zoom','pitch','bearing'])};
@@ -7452,7 +7606,15 @@ function initAlti(){
     flyView({zoom:zoomForAlt(at(e))},{noPush:true, ms:300}); });
   bar.addEventListener('pointermove',e=>{ if(!drag) return; S.vs=clampVS({...S.vs, zoom:zoomForAlt(at(e))}); deckgl.setProps({viewState:S.vs}); viewMovedAt=lastInteract=performance.now(); labelsDirty=true; geoCache=null; updateAtmo(); updateNav(); });
   bar.addEventListener('pointerup',()=>{ drag=false; });
-  const zb=d=>{ pushView(true); flyView({zoom:clampZoom(S.vs.zoom+d)},{noPush:true, ms:350}); };
+  const zb=d=>{
+    pushView(true);
+    advanceZoom(d,145,zoom=>{
+      S.vs=clampVS({...S.vs,zoom,transitionDuration:0});
+      deckgl.setProps({viewState:S.vs});
+      viewMovedAt=lastInteract=lastZoomAt=performance.now();
+      labelsDirty=true; geoCache=null; updateAtmo(); updateNav();
+    });
+  };
   $('#zoomIn').onclick=()=>zb(1); $('#zoomOut').onclick=()=>zb(-1);
   $('#altiVal').onclick=()=>{ const o=$('#alti').classList.toggle('open'); $('#altiVal').setAttribute('aria-expanded',String(o)); altiKey=''; updateAlti(); };
   $('#navBack').onclick=goBack;
@@ -7501,6 +7663,21 @@ function startTour(force){
   $('#app').appendChild(box); render();
 }
 
+// В luma.gl 9.4 установка сэмплера даже без вывода отладочной информации
+// перебирает свойства WebGL для каждого параметра каждой текстуры. Имена
+// констант стабильны в пределах устройства. Остальные вызовы оставляем как есть.
+function cacheSamplerNames(device){
+  const lookup=device.getGLKey, names=new Map();
+  if(typeof lookup!=='function') return;
+  device.getGLKey=function(value,options){
+    if(!options?.emptyIfUnknown) return lookup.call(this,value,options);
+    const key=String(value);
+    if(names.has(key)) return names.get(key);
+    const name=lookup.call(this,value,options);
+    if(names.size<128) names.set(key,name);
+    return name;
+  };
+}
 /* ================= Инициализация ================= */
 function init(){
   window.__rassvetStarted=true;
@@ -7514,13 +7691,11 @@ function init(){
   readColors(); drawBase(); if(S.view!=='globe') loadEarthTextures();
   S.vs.zoom=fitEarthZoom(S.vs.latitude,false);
   deckgl=new deck.Deck({
+    onDeviceInitialized:cacheSamplerNames,
     parent:$('#map'), views:makeView(), viewState:clampVS(S.vs), controller:ctrlFor(S.view), layers:[], pickingRadius:8, useDevicePixels:Math.min(window.devicePixelRatio||1, mqCoarse.matches?1.5:2),   // телефон: 1,5 вместо 2 — на ~44 % меньше пикселей, разница на глаз не видна
    
     onViewStateChange:({viewState, interactionState})=>{ if(interactionState && (interactionState.isDragging || interactionState.isZooming || interactionState.isPanning || interactionState.isRotating)) pushView(true);
-      if(S.view==='globe' && viewState.zoom!==S.vs.zoom){
-        lastZoomAt=performance.now();
-        if(interactionState?.isZooming && viewState.transitionDuration) viewState={...viewState,transitionDuration:reduceMotion.matches?0:75};
-      }
+      if(viewState.zoom!==S.vs.zoom) lastZoomAt=performance.now();
       if(ambient.active){
         if(ambient.flight) setRoute('orbit');
         S.vs=clampVS(viewState); deckgl.setProps({viewState:S.vs});

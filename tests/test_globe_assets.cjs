@@ -88,6 +88,95 @@ test('a zoom gesture defers upgrades and 4K uploads are split across frames',()=
   assert.deepEqual(freed,['old relief','old night']);
 });
 
+test('4K strips pause for the next gesture and swap only complete textures',async()=>{
+  const rows=[],closed=[],destroyed=[],generated=[];
+  const image=key=>({width:4096,height:2048,key,close(){this.width=0;closed.push(key)}});
+  const base=key=>({key,destroy(){destroyed.push(key)}});
+  const gpu={id:1,color:base('day'),relief:base('relief'),night:base('night'),clouds:base('clouds')};
+  const src={id:2,color:null,relief:image('relief'),night:image('night')};
+  const device={getMipLevelCount:()=>13,createTexture({width,height}){
+    assert.deepEqual([width,height],[4096,2048]);
+    return {copyExternalImage({image,y}){assert.equal(image.y,y);rows.push([image.key,y])},
+      generateMipmapsWebGL(){generated.push(rows.length)},destroy(){}};
+  }};
+  const ctx=vm.createContext({GL3:{gpu,tex:src},performance:{now:()=>500},lastZoomAt:0,lastBody:1,
+    createImageBitmap:async (bmp,x,y,w,height)=>({key:bmp.key,y,height,close(){}})});
+  const ensure=vm.runInContext('('+html.match(/function ensureGpu\([\s\S]*?\n\}/)[0]+')',ctx);
+  for(let i=0;i<50 && gpu.id<2;i++){
+    const n=rows.length;
+    ctx.lastBody++;
+    ctx.lastZoomAt=i===4?490:0;
+    for(let k=0;k<8;k++) ensure(device);
+    assert.ok(rows.length-n<=1);
+    if(i===4) assert.equal(rows.length,n);
+    if(rows.length<8) assert.equal(gpu.relief.key,'relief');
+    if(rows.length<16) assert.equal(gpu.night.key,'night');
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+  assert.equal(gpu.id,2);
+  assert.deepEqual(generated,[8,16]);
+  assert.deepEqual(rows,['relief','night'].flatMap(key=>Array.from({length:8},(_,i)=>[key,i*256])));
+  assert.deepEqual(closed,['relief','night']);
+  assert.deepEqual(destroyed,closed);
+});
+
+test('wheel input accumulates, reverses immediately, respects limits and can be interrupted',()=>{
+  let now=0,id=0;
+  const raf=new Map(), S={vs:{zoom:2}}, reduceMotion={matches:false};
+  const ctx={S,reduceMotion,performance:{now:()=>now},moonActive:false,M3D:null,
+    requestAnimationFrame:cb=>{raf.set(++id,cb);return id},cancelAnimationFrame:i=>raf.delete(i),
+    clampVS:v=>v,clampZoom:z=>Math.min(9,Math.max(1,z))};
+  const source=html.slice(html.indexOf('let zoomMotion='),html.indexOf('const wheelController='));
+  const {advanceZoom,stopZoom}=vm.runInNewContext(source+';({advanceZoom,stopZoom})',ctx);
+  const input=(dz,ms=78)=>advanceZoom(dz,ms,z=>S.vs.zoom=z);
+  const finish=()=>{now+=200; for(const [key,f] of raf){raf.delete(key); f()}};
+  for(let i=0;i<5;i++)input(.548);
+  const peak=S.vs.zoom;
+  assert.ok(peak>4);
+  input(-.548);
+  assert.ok(S.vs.zoom<peak);
+  for(let i=1;i<5;i++)input(-.548);
+  assert.equal(raf.size,1);
+  finish();
+  assert.ok(Math.abs(S.vs.zoom-2)<1e-8);
+  input(.01,0); assert.equal(raf.size,0);
+  input(1); stopZoom(); assert.equal(raf.size,0);
+  S.vs.zoom=8.8; input(1); finish(); assert.equal(S.vs.zoom,9);
+  reduceMotion.matches=true; input(-1); assert.equal(S.vs.zoom,8); assert.equal(raf.size,0);
+});
+
+test('settled terrain batches start immediately and a continuing gesture has a deadline',async()=>{
+  let now=75;
+  const waits=[],ctx={DOMException,TILE_WAIT:80,lastZoomAt:0,performance:{now:()=>now},
+    waitAbortable:async ms=>{waits.push(ms);now+=ms}};
+  const wait=vm.runInNewContext('('+html.match(/async function waitForZoom\([\s\S]*?\n\}/)[0]+')',ctx);
+  await wait(); await wait(); await wait();
+  assert.deepEqual(waits,[5]);
+  ctx.lastZoomAt=now;
+  ctx.waitAbortable=async ms=>{now+=ms;ctx.lastZoomAt=now};
+  await wait();
+  assert.equal(now,560);
+  await assert.rejects(wait({aborted:true}),{name:'AbortError'});
+});
+
+test('night imagery is deferred during zoom and shared without blocking the base mesh',async()=>{
+  const pending=[],src=html.slice(html.indexOf('const NIGHT_TILES='),html.indexOf('class NearTerrainLayer '));
+  const ctx={lastZoomAt:0,TILE_WAIT:80,performance:{now:()=>10},slowGlobeNetwork:()=>true,
+    tileBitmap:()=>new Promise(resolve=>pending.push(resolve))};
+  const night=vm.runInNewContext(src+';nightBitmap',ctx);
+  const a={url:'A'},b={url:'A'},c={url:'C'},d={url:'D'};
+  assert.equal(night(a),null); assert.equal(pending.length,0);
+  ctx.lastZoomAt=-100;
+  for(const tile of [a,b,c,d]) assert.equal(night(tile),null);
+  assert.equal(pending.length,2);
+  const image={width:256};
+  pending[0](image);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(night(a),image); assert.equal(night(b),image);
+  assert.equal(night(d),null); assert.equal(pending.length,3);
+  pending[1](null);pending[2](null);
+});
+
 test('night tiles share GPU storage until their last terrain mesh is released',()=>{
   const src=html.slice(html.indexOf('const tileNights='),html.indexOf('function indexGroundLines('));
   const {tileNight,releaseTileNight}=vm.runInNewContext(src+';({tileNight,releaseTileNight})',{groundSampler:{}});

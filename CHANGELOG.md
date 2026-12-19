@@ -5,9 +5,11 @@ What changes on the page and in the repository. Dates are UTC.
 
 ## Не выпущено / Unreleased
 
+- На карте и глобусе быстрые шаги колеса и нажатия кнопок масштаба теперь складываются. Снимки и рельеф появляются, пока ночные огни ещё загружаются. При быстром возврате к тому же месту карта повторно использует готовый рельеф.
 - Устранена многосекундная пауза при первом приближении к рельефу Земли. Сфера и горы используют одну программу WebGL. Подробные текстуры загружаются порциями. [Результаты проверки](docs/performance.md).
 - На фоне Земли и Луны видны более чёткие звёзды и пылевые полосы Млечного Пути. Каталог расширен до 17 889 звёзд. Браузер выбирает карту шириной 2560 или 5120 пикселей с учётом экрана и производительности. [Источники и обработка](docs/sky-sources.md).
 
+- Rapid wheel steps and zoom button presses now add up in both views. Imagery and terrain can appear while night lights are still loading. Zooming back in shortly after zooming out reuses the terrain meshes.
 - Fixed a multi-second stall on the first zoom into Earth's terrain. The globe and terrain now share a WebGL program, and the renderer uploads detailed textures in batches. [Measurements](docs/performance.md).
 - Sharper stars and Milky Way dust lanes appear behind Earth and the Moon. The catalogue now contains 17,889 stars. The browser selects a 2,560 or 5,120 pixel map based on display resolution and device performance. [Sources and processing](docs/sky-sources.md).
 
