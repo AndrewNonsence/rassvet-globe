@@ -5,13 +5,25 @@ What changes on the page and in the repository. Dates are UTC.
 
 ## Не выпущено / Unreleased
 
-- На карте и глобусе быстрые шаги колеса и нажатия кнопок масштаба теперь складываются. Снимки и рельеф появляются, пока ночные огни ещё загружаются. При быстром возврате к тому же месту карта повторно использует готовый рельеф.
-- Устранена многосекундная пауза при первом приближении к рельефу Земли. Сфера и горы используют одну программу WebGL. Подробные текстуры загружаются порциями. [Результаты проверки](docs/performance.md).
-- На фоне Земли и Луны видны более чёткие звёзды и пылевые полосы Млечного Пути. Каталог расширен до 17 889 звёзд. Браузер выбирает карту шириной 2560 или 5120 пикселей с учётом экрана и производительности. [Источники и обработка](docs/sky-sources.md).
+## v1.17.0 — 2026-12-31
 
-- Rapid wheel steps and zoom button presses now add up in both views. Imagery and terrain can appear while night lights are still loading. Zooming back in shortly after zooming out reuses the terrain meshes.
-- Fixed a multi-second stall on the first zoom into Earth's terrain. The globe and terrain now share a WebGL program, and the renderer uploads detailed textures in batches. [Measurements](docs/performance.md).
-- Sharper stars and Milky Way dust lanes appear behind Earth and the Moon. The catalogue now contains 17,889 stars. The browser selects a 2,560 or 5,120 pixel map based on display resolution and device performance. [Sources and processing](docs/sky-sources.md).
+### По-русски
+
+- «Путешествие» показывает Землю от рассвета до ночных огней. «Обсерватория» следует за спутниками. По прямой ссылке карта дожидается нужного номера NORAD. Можно изменить плотность облаков и скрыть панель управления.
+- «Надо мной» показывает время максимума, азимут, высоту и полноту прогноза. Уточнены границы пролётов, в том числе у края расчётного интервала. Напоминания и календарь доступны для полных пролётов.
+- «Экспедиция» связывает семь лунных остановок. После ручного поворота можно продолжить путь с тем же освещением. При отказе детального снимка остаётся общий вид и кнопка повтора.
+- На телефоне появился быстрый вход. В горизонтальном положении кнопки зума размещены в ряд. При экономии трафика загружаются облегчённые текстуры.
+- Земля появляется раньше подписей. Быстрые шаги колеса складываются. Первое приближение использует общую программу WebGL для глобуса и рельефа. [Результаты измерений](docs/performance.md).
+- На фоне Земли и Луны видны 17 889 звёзд и пылевые полосы Млечного Пути. Разрешение карты подбирается под устройство. [Источники и обработка](docs/sky-sources.md).
+
+### English
+
+- Journey takes you from sunrise to the night side of Earth. The observatory follows satellites and waits for the requested NORAD ID when opened by a direct link. Cloud opacity and idle controls are adjustable.
+- The overhead view shows peak time, bearing, elevation and forecast completeness. Pass boundaries are refined. Partial passes stay visible, and complete passes support reminders and calendar export.
+- The seven-stop lunar expedition resumes at the same stop with your lighting settings. If a detailed image fails, the overview remains available with a retry button.
+- Mobile users get quick access to Earth, a city search and the Moon. Zoom buttons fit in one row on short screens. Data saver limits the size of fallback imagery.
+- Earth appears before labels. Rapid wheel steps add up, and terrain shares the globe’s WebGL program. [Measurements](docs/performance.md).
+- The sky around Earth and the Moon includes 17,889 stars and a Milky Way panorama adapted to the display. [Sources and processing](docs/sky-sources.md).
 
 ## v1.16.0 — 2026-12-12
 

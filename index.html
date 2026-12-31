@@ -351,7 +351,9 @@ dialog .acts .grow{flex:1}
 
 .loading .box{max-width:520px;line-height:1.5}
 .loading .box::before,.body-transfer::before{content:"";display:block;width:40px;height:40px;margin:0 auto 12px;border-radius:50%;background:radial-gradient(ellipse at 35% 30%,#bbddce 0 9%,transparent 11%),radial-gradient(ellipse at 59% 57%,#8db9ab 0 15%,transparent 18%),radial-gradient(circle at 28% 25%,#91c1d9,#36536e 56%,#172334 78%);box-shadow:0 0 20px #8abddc48;animation:earthArrival 1.4s ease-in-out infinite alternate}
-.body-transfer{position:fixed;inset:0;z-index:99999;display:grid;place-content:center;text-align:center;gap:6px;color:#e9eef7;background:radial-gradient(ellipse at center,#1c2736,#090c13 65%);animation:bodyArrival .32s ease-out}
+.body-transfer[open]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;border-radius:0;display:grid;place-content:center;text-align:center;gap:12px;color:#e9eef7;background:radial-gradient(ellipse at center,#1c2736,#090c13 65%);animation:bodyArrival .32s ease-out}
+.body-transfer button{min-height:44px;color:inherit;background:#253142;border:1px solid #718398;border-radius:10px;padding:8px 18px;font:inherit;cursor:pointer}
+.body-transfer button:focus-visible{outline:2px solid #ffd096;outline-offset:3px}
 .body-transfer::before{background:radial-gradient(circle at 32% 32%,#8f9294 0 7%,transparent 9%),radial-gradient(ellipse at 63% 63%,#76787b 0 13%,transparent 15%),radial-gradient(circle at 30% 25%,#d5d5ce,#838586 55%,#2b3037 78%);animation:lunarArrival 1.35s ease-in-out infinite alternate}
 @keyframes earthArrival{to{transform:scale(1.12);box-shadow:0 0 32px #8abddc70}}
 @keyframes lunarArrival{from{transform:translateX(-14px) scale(.65)}to{transform:translateX(8px) scale(1.12)}}
@@ -795,7 +797,30 @@ html.redmode .m3d[open]::after{content:'';position:fixed;inset:0;background:rgb(
 .tour p{margin:0 0 12px;font-size:13.5px;line-height:1.45}
 .tour .acts{display:flex;align-items:center;gap:8px}
 .tour .step{color:var(--muted);font-size:12px;flex:1}
-.tour .link{border:0;background:none;color:var(--muted);cursor:pointer;text-decoration:underline;font-size:12.5px}
+.tour .link{border:0;background:none;color:var(--muted);cursor:pointer;text-decoration:underline;font-size:12.5px;min-height:44px}
+#welcome{top:68px;right:12px;left:auto;bottom:auto;transform:none;width:202px;padding:6px;display:grid;gap:4px}
+#welcome button{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 10px;border:0;border-radius:10px;cursor:pointer;line-height:1.2;font-size:13px;font-weight:500;background:var(--bg-raise)}
+#welcome button:hover,#welcome button:focus-visible{background:var(--selected-bg);color:var(--selected)}
+#welcome #tourSkip{justify-content:center;background:none;font-weight:400;font-size:12px}
+#welcome button:not(.link)::before{content:'';flex:none;width:24px;height:24px;border-radius:50%;box-shadow:0 0 10px #8cb8ff30}
+#welcomeEarth::before{background:radial-gradient(circle at 30% 20%,#b1e6ff,#4389d7 35%,#0d244d 75%);border:1px solid #8cc6ff}
+#welcomeCity::before{background:radial-gradient(circle at 65% 30%,#ffdd9b 5%,transparent 9%),radial-gradient(circle at 30% 60%,#ffba7c 4%,transparent 8%),linear-gradient(160deg,#1c3765 50%,#ffb261 75%,#50365b 78%)}
+#welcomeMoon::before{background:radial-gradient(circle at 30% 40%,#9ca8ba 10%,transparent 13%),radial-gradient(circle at 55% 60%,#b3bdcc 10%,transparent 15%),radial-gradient(circle at 30% 30%,#fff,#bbc4d0 50%,#43536a 82%)}
+@media(max-width:720px){
+  #welcome{top:90px;left:8px;right:8px;width:auto;grid-template-columns:1.15fr 1.2fr .8fr auto}
+  #welcome button{justify-content:center;flex-direction:column;gap:6px;padding:6px 2px;font-size:12px;text-align:center}
+  #welcome #tourSkip{padding-inline:4px}
+}
+@media(max-width:379px){#welcome{top:110px}}
+@media(max-height:680px) and (max-width:720px){
+  #welcome button:not(.link)::before{display:none}
+  #welcome{padding:4px;gap:2px}
+}
+@media(max-height:480px){
+  #welcome{top:64px;right:8px;left:auto;width:164px;grid-template-columns:1fr}
+  #welcome button{min-height:38px;padding:5px;font-size:12px}
+  .tour:not(#welcome){max-height:calc(100% - 72px);overflow:auto;bottom:8px}
+}
 #app.booting .navbtns,#app.booting .minileg{visibility:hidden}
 .fpsbadge{position:fixed;left:8px;top:58px;z-index:60;padding:4px 8px;border-radius:7px;background:rgba(0,0,0,.65);color:#9cf59c;font:11px var(--mono);pointer-events:none}
 .tour-hl{outline:2px solid var(--accent)!important;outline-offset:3px;box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 25%,transparent)!important;border-radius:12px}
@@ -897,6 +922,13 @@ html.redmode body::after{content:'';position:fixed;inset:0;background:rgb(200,14
 .skysvg .sdot circle{stroke:#0b1020;stroke-width:1.5}
 .skysvg .sdot:hover circle,.skysvg .sdot:focus circle{stroke:var(--text)}
 .skycn{text-align:center;margin:2px 0 8px}
+#skyPeak[hidden]{display:none}
+#skyPeak{display:flex;width:100%;height:auto;min-height:38px;justify-content:center;white-space:normal}
+#peakView{padding:12px 16px}
+#peakView svg{display:block;width:100%;border-radius:11px;margin:6px 0}
+#peakView .note{margin:0}
+#skyPassStatus{line-height:1.45;color:var(--muted)}
+.skylist li.pass .nm{overflow-wrap:anywhere}
 .cover{margin:4px 0 10px}
 .covnow{display:flex;align-items:baseline;gap:8px;margin:2px 0 4px}
 .covnow b{font-size:22px;color:var(--accent)}
@@ -1043,16 +1075,25 @@ html.redmode body::after{content:'';position:fixed;inset:0;background:rgb(200,14
 @media (pointer:coarse) and (max-width:720px){
   #card header{padding-top:var(--touch-target)}
 }
+@media (max-width:490px), (min-width:721px) and (max-width:850px){
+  .top .brand{display:none}
+}
 @media (max-width:430px){
-  .top .brand,.top .spacer{display:none}
+  .top .spacer{display:none}
   #btnMore{margin-left:auto}
   .top{gap:var(--gap-xs)}
-  .top .iconbtn,.top .seg button{padding-inline:5px}
+  .top .seg{gap:0;padding:0}
+  .top .seg button,.top>.iconbtn{padding-inline:4px;min-width:44px;min-height:44px}
+}
+@media (max-width:379px){
+  #btnAmbient{position:absolute;right:0;top:calc(100% + 6px)}
+}
+@media (max-width:399px){
+  .top{gap:2px;left:4px;right:4px}
 }
 @media (max-width:359px){
-  .top{gap:2px;left:4px;right:4px}
-  .top .seg{gap:0;padding:0}
-  .top .seg button,.top .iconbtn{padding-inline:2px;min-width:40px}
+  .top .seg button,.top>.iconbtn{padding-inline:3px;min-width:38px}
+  .top #btnAmbient{min-width:44px}
 }
 @media (max-width:720px){
   .navbtns .alti:not(.open){width:44px;min-width:44px;padding:0;gap:0}
@@ -1068,10 +1109,13 @@ html.redmode body::after{content:'';position:fixed;inset:0;background:rgb(200,14
 }
 #starfield{position:absolute;inset:-3%;width:106%;height:106%;pointer-events:none}
 #btnAmbient .lbl-menu{display:inline}
-@media (min-width:1101px) and (max-width:1310px){
+@media (max-width:1310px){
   #btnAmbient .lbl-menu{display:none}
 }
-#app.ambient>:not(#starfield,#skyCredit,#map,#atmo,#atmoGL,#ambientBar,#ambientRoutes){display:none!important}
+@media (max-width:720px){
+  #btnAmbient{color:var(--sky);border-color:color-mix(in srgb,var(--sky) 50%,transparent)}
+}
+#app.ambient>:not(#starfield,#skyCredit,#map,#atmo,#atmoGL,#ambientBar,#ambientRoutes,#ambientScene){display:none!important}
 #skyCredit{position:absolute;z-index:2;bottom:calc(var(--tb,100px) + 10px);left:50%;transform:translateX(-50%);
   font:11px/1.5 system-ui;color:#c0cfe4;text-shadow:0 1px 3px #000;background:#0309149c;padding:1px 6px;border-radius:6px;white-space:nowrap}
 #app.ambient #skyCredit{left:max(12px,env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));transform:none}
@@ -1082,7 +1126,7 @@ html.redmode body::after{content:'';position:fixed;inset:0;background:rgb(200,14
 }
 #ambientRoutes{
   position:absolute;z-index:7;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
-  padding:6px;width:min(304px,95vw);max-height:calc(100dvh - 100px);overflow:auto;
+  padding:6px;width:min(304px,95vw);max-height:calc(100dvh - 96px - env(safe-area-inset-bottom) - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain;
   background:#080f20f2;color:#edf6ff;border:1px solid #aacfff42;border-radius:18px;box-shadow:0 10px 38px #0008
 }
 #ambientRoutes button{cursor:pointer;display:flex;align-items:center;text-align:left;width:100%;border:0;
@@ -1094,6 +1138,30 @@ html.redmode body::after{content:'';position:fixed;inset:0;background:rgb(200,14
 #ambientRoutes [data-route=dawn]::before{background:linear-gradient(120deg,#0d1934 40%,#ffb666 49%,#e0f6ff 55%,#5284b6)}
 #ambientRoutes [data-route=polar]::before{background:radial-gradient(ellipse at 30% 0%,#201047 12%,#6be8bf 40%,#103547 51%,#081328 72%)}
 #ambientRoutes [data-route=peaks]::before{background:linear-gradient(155deg,#4271b2 30%,#e7f2fe 32% 45%,#a79583 50%,#655242 75%,#20372f)}
+#ambientRoutes [data-route=journey]::before{background:radial-gradient(circle at 75% 73%,#245d8e 33%,#83dafa 48%,#ffbf6a 52%,#321a44 69%,#080927)}
+#ambientRoutes [data-route=observatory]::before{background:radial-gradient(circle at 65% 30%,#fff 7%,#ffb65b 8%,transparent 25%),radial-gradient(ellipse at 38% 98%,#103059 36%,#80dfff 43%,#0a1c36 50%)}
+#ambientRoutes small{display:block;color:#aac0d9;font-size:12px;line-height:1.45}
+#ambientClouds{margin:8px 6px 4px;padding:0;min-width:0;border:0;border-top:1px solid #aacfff35}
+#ambientClouds legend{font-size:13px;font-weight:600;padding:0 10px 0 0}
+#ambientClouds div{display:flex;gap:3px;margin:6px 0;background:#030919;border-radius:12px}
+#ambientClouds label{position:relative;cursor:pointer;flex:1}
+#ambientClouds input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+#ambientClouds span{display:grid;place-items:center;min-height:44px;font-size:13px;color:#c7dbef;border-radius:11px}
+#ambientClouds input:checked+span{color:#fff;background:#29445f;box-shadow:inset 0 0 0 1px #91cafc69}
+#ambientClouds input:focus-visible+span{outline:2px solid #ffcb87}
+#ambientClouds small{text-align:center}
+#layerCloudSource{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin:0 0 6px}
+#ambientScene{position:absolute;z-index:5;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  max-width:calc(100% - 24px);width:max-content;display:flex;align-items:center;gap:6px;padding:4px 5px 4px 16px;
+  border:1px solid #aacfff35;border-radius:26px;background:#060f20c9;color:#edf6ff;font-size:14px;line-height:1.4}
+#ambientScene[hidden],#ambientScene [hidden]{display:none}
+#ambientScene>div{min-width:0;margin-right:8px}
+#ambientScene strong,#ambientScene small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ambientScene small{color:#bed3eb;font-size:12px;font-variant-numeric:tabular-nums}
+#ambientScene button{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:50%;cursor:pointer;background:#accfff14}
+#ambientScene button:hover,#ambientScene button:focus-visible{background:#accfff32}
+#ambientScene svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#ambientNext.return svg{transform:rotate(180deg)}
 #ambientBar{
   position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));
   display:flex;align-items:center;padding:3px;gap:2px;color:#eef6ff;background:rgba(9,17,34,.76);
@@ -1104,8 +1172,11 @@ html.redmode body::after{content:'';position:fixed;inset:0;background:rgb(200,14
 #ambientBar button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;
   border:0;border-radius:23px;background:transparent;cursor:pointer;white-space:nowrap;font-weight:500}
 #ambientBar button:has(span){padding-inline:14px}
-#ambientRoute::after{content:attr(aria-label);font-size:13px;margin-right:6px}
-@media(max-width:540px){#ambientRoute::after{display:none}}
+#ambientRoute::after{content:attr(aria-label);font-size:13px}
+#ambientSpin::after{content:attr(data-caption);font-size:13px}
+@media(max-width:409px){
+  #ambientSpin::after{display:none}
+}
 #ambientBar [hidden]{display:none}
 #ambientBar button:hover,#ambientBar button:focus-visible{background:#dceeff1c}
 #ambientBar button[aria-pressed=true]{color:#ffcb87;background:#ffa34319}
@@ -1114,13 +1185,93 @@ html.redmode body::after{content:'';position:fixed;inset:0;background:rgb(200,14
 #ambientSpin.paused .play{display:inline}
 #ambientBar #ambientExit{background:#bfdcff14}
 #ambientBar #ambientExit:hover{background:#bfdcff2e}
-@media(max-width:374px){
-  #ambientBar #ambientExit{padding-inline:0}
-  #ambientExit span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:540px){
+  #ambientBar{gap:0;padding:3px 2px;background:#091122e6}
+  #ambientBar button,#ambientBar #ambientExit{padding-inline:6px;font-size:13px;gap:4px}
+  #ambientRoute{color:#c4e1ff}
+}
+@media(max-width:399px){
+  #ambientBar :is(#ambientExit,#ambientRoute) svg{display:none}
+}
+@media(max-width:359px){
+  #ambientBar button,#ambientBar #ambientExit{padding-inline:3px;font-size:12px}
+  #ambientRoute::after{font-size:12px}
 }
 @media (prefers-reduced-motion:no-preference){
   #ambientBar{transition:opacity .4s}
-  #ambientBar.quiet:not(:hover):not(:has(:focus-visible)){opacity:.28}
+  #ambientBar.quiet:not(:hover):not(:has(:focus-visible)){opacity:.65}
+  #app.ambient:has(#ambientBar.quiet:not(:hover):not(:has(:focus-visible))) #ambientScene:not(:focus-within):not(:hover){opacity:0;pointer-events:none}
+  #app.ambient.hide-controls #ambientBar.quiet:not(:hover):not(:has(:focus-visible)){opacity:0;pointer-events:none}
+  #ambientScene{transition:opacity .4s}
+}
+#ambientRoutes .hide-controls{display:flex;align-items:center;font-size:13px;gap:8px;cursor:pointer;padding:0 6px;min-height:44px}
+#ambientAutoHide{accent-color:#ffc27e;width:18px;height:18px}
+@media(prefers-reduced-motion:reduce){
+  #ambientRoutes .hide-controls{display:none}
+}
+@media(min-width:410px) and (max-width:540px){
+  #ambientBar #ambientSpin{min-width:76px}
+}
+@media(min-width:541px){
+  #ambientBar #ambientSpin{min-width:84px}
+}
+/* На первом экране предупреждение остаётся доступным рядом с выбором маршрута. */
+@media (min-width:721px) and (max-width:1240px){
+  #app:has(#welcome) .banner{right:228px}
+}
+@media (min-width:721px) and (max-width:980px){
+  #app:has(#welcome) .banner{left:12px}
+}
+@media (orientation:landscape) and (max-height:510px) and (min-width:721px) and (max-width:1100px){
+  #app:has(#welcome) .banner{right:320px;max-height:64px;overflow:auto;padding:5px 8px;gap:6px}
+  .banner .long{display:none}
+  .banner .short{display:inline}
+  .timebar{gap:4px 8px;padding:6px 10px}
+  .timebar .rate input{width:80px}
+  .timebar .scrub{min-width:0}
+}
+@media (orientation:landscape) and (max-height:380px) and (min-width:721px) and (max-width:980px){
+  #app:has(#welcome) .navbtns{left:12px;right:auto}
+  #app:has(#welcome) .banner{max-height:44px}
+}
+/* Низкий экран: кнопки вдоль панели времени, шкала высоты над ними. */
+@media (orientation:landscape) and (max-height:510px) and (max-width:1100px){
+  .navbtns{flex-flow:row wrap;align-items:center;justify-content:flex-end;max-width:calc(100% - 16px)}
+  .navbtns .iconbtn.nb,.alti .aval,.alti .azoom button,.timebar .tbtn{min-width:var(--touch-target);min-height:var(--touch-target)}
+  .navbtns .alti,.navbtns .alti:not(.open){width:auto;flex-direction:row;align-items:center;padding:0;gap:0}
+  .alti .aval,.alti:not(.open) .aval{width:auto;justify-content:center;padding:0 8px;white-space:nowrap}
+  .alti:not(.open) .aval b{font-size:13.5px}
+  .alti .aval small{display:none}
+  .alti:not(.open) .azoom{flex-direction:row}
+  .alti .azoom button,.alti:not(.open) .azoom button{min-height:var(--touch-target);border:0;border-left:1px solid var(--line);border-radius:0}
+  .alti:not(.open) .scale{position:static;padding:0 6px}
+  .alti.open.flat .abar{display:none}
+  .alti.open .abar{position:absolute;bottom:calc(100% + 6px);right:0;width:126px;margin:0;
+    height:clamp(60px,calc(100dvh - var(--tb,118px) - 142px),150px);
+    background:var(--bg-panel);border-radius:12px;box-shadow:var(--shadow)}
+  .timebar{max-height:calc(100% - 138px);overflow:auto}
+  .foot{min-width:0;max-height:52px;overflow:auto}
+  .sres{max-height:calc(100dvh - 116px)}
+  #welcome{top:64px;right:8px;left:auto;width:min(300px,50%);grid-template-columns:1fr 1fr}
+  #welcome button{min-height:var(--touch-target);padding:4px}
+  #welcome button:not(.link)::before{display:none}
+}
+@media (orientation:landscape) and (max-height:510px) and (max-width:720px){
+  .timebar{grid-template-columns:var(--touch-target) minmax(0,1fr) auto auto;
+    grid-template-areas:'handle clock ctl rate' 'foot foot scrub scrub';padding:6px;gap:4px 8px}
+  .timebar.collapsed{grid-template-columns:var(--touch-target) auto minmax(0,1fr) auto;
+    grid-template-areas:'handle clock scrub ctl'}
+  .tb-handle{margin:0;height:var(--touch-target)}
+  .timebar .clock{flex-direction:column;gap:2px}
+  .timebar .scrub{min-width:0}
+  .timebar .foot{border:0;padding:0}
+  .timebar .rate input{width:80px}
+  .banner,.minileg{top:92px;bottom:auto;right:auto;max-width:calc(50% - 16px);max-height:80px;overflow:auto}
+  .card,.sky,.news{max-height:calc(100% - 60px - var(--tb,190px))}
+  .card:not(.peek) header{position:relative}
+  .card.peek{max-height:min(var(--peekH,120px),calc(100% - 60px - var(--tb,190px)))}
+  .sheet .bar{padding:4px;gap:4px}
+  .sheet .bar input[type=search]{min-width:0}
 }
 </style>
 </head>
@@ -1156,11 +1307,11 @@ html.redmode body::after{content:'';position:fixed;inset:0;background:rgb(200,14
     <button class="iconbtn" id="btnSky" aria-pressed="false" aria-label="Надо мной" data-i18n-aria="btn.sky" data-i18n-tip="tip.sky">
       <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15s5-4.6 5-8.6A5 5 0 0 0 3 6.4C3 10.4 8 15 8 15z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="6.4" r="1.8" fill="currentColor"/></svg><span class="lbl" data-i18n="btn.sky">Надо мной</span>
     </button>
+    <button class="iconbtn" id="btnAmbient" type="button" data-i18n-aria="ambient.title" data-i18n-tip="ambient.hint">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+      <span class="lbl-menu" data-i18n="ambient.title">Созерцание</span>
+    </button>
     <div class="tools" id="tools">
-      <button class="iconbtn" id="btnAmbient" type="button" data-i18n-aria="ambient.title" data-i18n-tip="ambient.hint">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg>
-        <span class="lbl-menu" data-i18n="ambient.title">Созерцание</span>
-      </button>
       <button class="iconbtn" id="btnTable" aria-expanded="false" data-i18n-tip="tip.table" data-i18n="btn.table">Таблица</button>
       <button class="iconbtn" id="btnNews" aria-pressed="false" data-i18n-tip="tip.news" data-i18n-aria="aria.news"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 6h5M4 8.5h5M4 11h3.5M11 6h1.5v3H11z" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg><span class="lbl-menu" data-i18n="btn.news">Новости</span></button>
       <div class="more-items">
@@ -1212,6 +1363,7 @@ html.redmode body::after{content:'';position:fixed;inset:0;background:rgb(200,14
       <div class="marks" id="nightMarks"><button type="button" data-v="0" style="left:0%" data-i18n-tip="nl.m0" data-i18n="nl.real">как в жизни</button><button type="button" data-v="50" style="left:50%">50%</button><button type="button" data-v="100" style="left:100%" data-i18n-tip="nl.m100" data-i18n="nl.wall">как на обоях</button></div>
     </div>
     <div class="row" data-i18n-tip="tip.clouds"><label for="tClouds" data-i18n="layer.clouds">Облака</label><button type="button" class="ibtn" data-i18n-aria="aria.info">i</button><input type="checkbox" class="switch" id="tClouds"></div>
+    <small id="layerCloudSource" role="status" hidden></small>
     <div class="lgh" data-i18n="lg.sats">Спутники</div>
     <div class="row" data-i18n-tip="tip.orbitScale"><label for="tOrbitScale" data-i18n="layer.orbitScale">Высоты в масштабе</label><button type="button" class="ibtn" data-i18n-aria="aria.info">i</button><input type="checkbox" class="switch" id="tOrbitScale" aria-describedby="orbitScaleHint"></div>
     <span id="orbitScaleHint" hidden data-i18n="tip.orbitScale"></span>
@@ -1237,7 +1389,7 @@ html.redmode body::after{content:'';position:fixed;inset:0;background:rgb(200,14
   </aside>
 
   <aside class="card glass" id="card" hidden aria-live="polite"></aside>
-  <aside class="card sky glass" id="sky" hidden aria-live="polite"></aside>
+  <aside class="card sky glass" id="sky" hidden aria-labelledby="skyHeading"></aside>
   <aside class="card news glass" id="news" hidden aria-live="polite"></aside>
   <button class="minileg glass" id="minileg" type="button" data-i18n-aria="minileg.aria"></button>
   <div class="padtag glass" id="padTag" hidden><button type="button" class="close" id="padClose" data-i18n-aria="pad.close">×</button><b id="padName"></b><span id="padLoc"></span><span class="num" id="padWhen"></span></div>
@@ -1267,11 +1419,28 @@ html.redmode body::after{content:'';position:fixed;inset:0;background:rgb(200,14
     <div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
   </section>
 
+  <div id="ambientScene" hidden>
+    <div><strong id="ambientTitle" role="status"></strong><small id="ambientSubtitle"></small></div>
+    <button id="ambientCard" type="button" data-i18n-aria="route.card" data-i18n-tip="route.card" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg></button>
+    <button id="ambientNext" type="button" data-i18n-aria="route.next" data-i18n-tip="route.next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l10 7-10 7zM18 5v14"/></svg></button>
+  </div>
   <div id="ambientRoutes" role="group" data-i18n-aria="route.choose" hidden>
+    <button type="button" aria-pressed="false" data-route="journey"><span><span data-i18n="route.journey">Путешествие</span><small data-i18n="route.journeyHint">Смена пейзажей Земли</small></span></button>
+    <button type="button" aria-pressed="false" data-route="observatory"><span><span data-i18n="route.observatory">Обсерватория</span><small data-i18n="route.observatoryHint">Следить за спутниками по очереди</small></span></button>
     <button type="button" aria-pressed="true" data-route="orbit" data-i18n="route.orbit">Вокруг Земли</button>
     <button type="button" aria-pressed="false" data-route="dawn" data-i18n="route.dawn">Вдоль рассвета</button>
-    <button type="button" aria-pressed="false" data-route="polar" data-i18n="route.polar">Полярная ночь</button>
+    <button type="button" aria-pressed="false" data-route="polar"><span><span data-i18n="route.polar">Ночная сторона</span><small data-i18n="route.aurora">Сияние смоделировано</small></span></button>
     <button type="button" aria-pressed="false" data-route="peaks" data-i18n="route.peaks">Над Гималаями</button>
+    <fieldset id="ambientClouds">
+      <legend data-i18n="layer.clouds">Облака</legend>
+      <div>
+        <label><input type="radio" name="cloudMode" value="off"><span data-i18n="cloud.off">Нет</span></label>
+        <label><input type="radio" name="cloudMode" value="soft" checked><span data-i18n="cloud.soft">Лёгкие</span></label>
+        <label><input type="radio" name="cloudMode" value="full"><span data-i18n="cloud.full">Плотные</span></label>
+      </div>
+      <small id="ambientCloudSource" role="status"></small>
+    </fieldset>
+    <label class="hide-controls"><input type="checkbox" id="ambientAutoHide"><span data-i18n="ambient.hide">Скрывать панель в покое</span></label>
   </div>
   <div id="ambientBar" role="group" data-i18n-aria="ambient.title" hidden>
     <button id="ambientRoute" type="button" aria-controls="ambientRoutes" aria-expanded="false" data-i18n-aria="route.choose" data-i18n-tip="route.choose"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M17 7l-3.1 6.9L7 17l3.1-6.9z"/></svg></button>
@@ -1350,8 +1519,11 @@ window.__showFatal = (function(show){ return function(title, detail, reload){
   if(reload){ var box=document.getElementById('loadingBox'); if(box){ var b=document.createElement('button'); b.className='btn-primary'; b.style.marginTop='12px';
     b.textContent=window.__rassvetLang==='en'?'Reload':'Перезагрузить'; b.onclick=function(){ location.reload(); }; box.appendChild(document.createElement('br')); box.appendChild(b); } }
 }; })(window.__showFatal);
-window.__startRassvet = function(){
+window.__startRassvet = async function(librariesReady, maxTextureSize){
 'use strict';
+// Проба WebGL уже пройдена. Пока грузится deck.gl, запрашиваем только первый набор Земли.
+const earlyGlobe=preloadGlobe(maxTextureSize);
+await librariesReady;
 
 /* ================= Реестр систем =================
    Реестр — блок <script type="application/json" id="registry">. Его же читает скрипт update_map.py.
@@ -1433,6 +1605,8 @@ ru:{
   'layer.nightLevel':'Яркость ночной стороны', 'tip.nightLevel':'Насколько видны материки, океан и облака на ночной стороне. В действительности ночью видны только огни городов (0 %); правее — мягкий «лунный» свет, как на снимках с длинной выдержкой и обоях.',
   'nl.real':'как в жизни', 'nl.wall':'как на обоях', 'nl.m0':'Только огни городов и сумерки', 'nl.m100':'Ночная сторона светлая, как на обоях',
   'layer.clouds':'Облака', 'tip.clouds':'Облачность на глобусе: ежедневная карта облаков (если её нет — общая NASA). При приближении облака сами растворяются.',
+  'cloud.off':'Нет', 'cloud.soft':'Лёгкие', 'cloud.full':'Плотные', 'cloud.hidden':'Облачность скрыта',
+  'cloud.base':'Базовая карта NASA', 'cloud.daily':'EUMETSAT · получено ', 'cloud.wait':'Загрузка облачности…', 'cloud.none':'Карта облаков недоступна',
   'layer.tails':'Хвосты спутников', 'tip.tails':'Короткий тающий след за спутником: видно, куда и как быстро он летит.',
   'layer.elev':'Мин. высота над горизонтом', 'tip.elev':'Ниже этой высоты над горизонтом спутником не пользуются: сигнал закрывают дома, деревья и рельеф. Выше порог — меньше зона покрытия. Влияет только на круги зон.',
   'tab.sys':'Системы', 'tab.flt':'Фильтры', 'tab.view':'Вид', 'nav.country':'Страна', 'nav.type':'Тип системы', 'nav.all':'Все',
@@ -1446,9 +1620,9 @@ ru:{
   'wiki.tip':s=>`Подробнее в Википедии: ${s}`, 'wiki.aria':s=>`Статья в Википедии: ${s}`, 'wiki.more':'Подробнее', 'wiki.src':'Википедия',
   'legend.sat':'Каждому аппарату свой цвет; в таблице и карточке он тот же.', 'legend.none':'Ни одна система не выбрана.', 'legend.more':n=>`и ещё ${n} ${ruPl(n,'пуск','пуска','пусков')}`, 'legend.batch':n=>`, партия ${n}`,
   'card.close':'Закрыть карточку', 'card.share':'Поделиться ссылкой на спутник', 'toast.copied':'Ссылка скопирована', 'perf.lite':'Видеокарта не успевает — включён облегчённый режим глобуса', 'btn.shareView':'Ссылка на этот вид', 'tip.shareView':'Скопировать ссылку, которая откроет сайт ровно с этим видом: 2D или 3D, место, приближение, наклон, момент времени и выбранный спутник.',
-  'pass.ics':'Добавить в календарь (файл .ics, напоминание за 5 минут)', 'pass.icsAll':'Все пролёты в календарь', 'pass.remind':'Напомнить за 5 минут (пока открыта вкладка)', 'pass.remindOn':'Напоминание включено',
+  'pass.ics':'Добавить в календарь (файл .ics, напоминание за 5 минут)', 'pass.icsAll':'Показанные пролёты в календарь', 'pass.remind':'Напомнить за 5 минут (пока открыта вкладка)', 'pass.remindOn':'Напоминание включено',
   'pass.remindLive':'Напоминания работают только в реальном времени — нажмите «Сейчас»', 'pass.remindSet':m=>`Напомню за 5 минут до пролёта (через ${m} мин), пока открыта эта вкладка`, 'pass.remindOff':'Напоминание снято',
-  'pass.notify':(n,max)=>`Через 5 минут пролёт ${n}: до ${max}° над горизонтом`, 'pass.icsSum':(n,max)=>`Пролёт ${n} (до ${max}°)`, 'pass.icsDesc':(a0,a1,max,vis)=>`С ${a0} на ${a1}, максимум ${max}° над горизонтом.${vis?' Виден глазом.':''}`,
+  'pass.notify':(n,max)=>`Через 5 минут пролёт ${n}: до ${max}° над горизонтом`, 'pass.icsSum':(n,max)=>`Пролёт ${n} (до ${max}°)`, 'pass.icsDesc':(a0,a1,max,vis)=>`С ${a0} на ${a1}, максимум ${max}° над горизонтом.${vis?' В максимуме спутник освещён, небо тёмное. Видимость зависит от яркости и погоды.':''}`,
   'link.view':'Ссылка открыта: вид, время и спутник как у автора', 'link.timeClamped':'Время из ссылки вне диапазона ±3 суток — показан ближайший доступный момент', 'lg.earth':'Земля', 'lg.sats':'Спутники', 'lg.cover':'Покрытие', 'aria.info':'Пояснение',
   'elev.hint':(e,h,r)=>`Зона — откуда спутник на высоте ${h} км виден выше ${e}° над горизонтом: радиус ≈ ${r} км`,
   'elev.m0':'0° — спутник просто над горизонтом (теоретический максимум зоны)', 'elev.m10':'10° — типичный порог наземных станций', 'elev.m25':'25° — типичный порог абонентских терминалов низкоорбитального интернета', 'elev.m40':'40° — уверенный приём даже среди домов',
@@ -1466,7 +1640,7 @@ ru:{
   'follow.chaseLoad':'Загружаю 3D-модель…', 'follow.chaseFail':'Модель не загрузилась — попробуйте «Вид со спутника»',
   'follow.chaseOn':'Летим следом. Модель показана крупнее настоящей. «Выйти» или «Назад» вернут прежний вид',
   'follow.exited':'Полёт остановлен — возвращаю обычный вид',
-  'quick.pass':(w,m)=>`Над вами — ${w}, до ${m}° над горизонтом`, 'quick.vis':'видно глазом',
+  'quick.pass':(w,m)=>`Над вами — ${w}, до ${m}° над горизонтом`, 'quick.vis':'в максимуме спутник освещён, небо тёмное',
   'alt.h':'Высота орбиты за месяц', 'alt.note':'Средняя высота за сутки по орбитальным данным; точка — один день.',
   'alt.aria':(a,b,n)=>`Высота орбиты: было ${a} км, стало ${b} км, дней: ${n}`,
   'alt.sys':(n,u,d,f)=>`Вся система ${n}: поднимают орбиту — ${u}, снижаются — ${d}, без заметных изменений — ${f}.`,
@@ -1478,15 +1652,15 @@ ru:{
   'btn.install':'Установить приложение', 'tip.install':'Трекер на экране «Домой» или в списке приложений: открывается в своём окне и работает без сети',
   'search.place':'пролёты над этим местом', 'sky.cityPh':'Город, например Казань', 'sky.cityNone':'Такого города нет в списке. Попробуйте соседний крупный город или выберите точку на карте.',
   'sky.cityWait':'Список городов ещё загружается…', 'sky.whereName':n=>`Ваша точка: ${n}`, 'sky.or':'или найдите город:',
-  'cmp.h':'Сравнение с другими сетями', 'cmp.p':'Сколько спутников «Рассвета», OneWeb и Starlink будет над вашей точкой в ближайшие сутки.',
+  'cmp.h':'Сравнение с другими сетями', 'cmp.p':'Сколько спутников «Рассвета», OneWeb и Starlink будет над вашей точкой за период прогноза.',
   'cmp.go':'Сравнить со Starlink и OneWeb', 'cmp.again':'Пересчитать', 'cmp.calc':p=>`Считаю… ${p}%`, 'cmp.loading':'Загружаю каталог Starlink…',
   'status.reference':'Справочный статус на дату источника. Текущая динамика орбиты — в графике высоты.',
-  'pass.stale':'Прогноз недоступен: элементы орбиты старше 7 суток или отсутствуют.',
+  'pass.stale':'Нет пригодных данных об орбите. Элементы старше 7 суток в прогноз не входят.',
   'live.expired':'Позиция и прогноз отключены: орбитальные данные устарели. Последняя известная эпоха:',
-  'cmp.net':'Сеть', 'cmp.now':'Сейчас', 'cmp.any':'Время с покрытием', 'cmp.gap':'Самый долгий перерыв',
-  'cmp.note':el=>`На сутки вперёд с шагом 5 минут; порог для всех один — выше ${el}° над горизонтом. Сравнивается число спутников в небе, а не скорость связи. Пролёты между отсчётами могут быть пропущены; элементы старше 7 суток исключены.`,
+  'cmp.net':'Сеть', 'cmp.now':'В начале', 'cmp.any':'Время с покрытием', 'cmp.gap':'Самый долгий перерыв',
+  'cmp.note':el=>`Порог для всех сетей от ${el}°. Шаг 5 минут. Короткие пролёты могут быть пропущены. Указано число учтённых спутников из общего числа в каталоге. Орбиты старше 7 суток исключены.`,
   'pass.img':'Картинка для соцсетей', 'img.place':n=>`Место наблюдения: ${n}`, 'img.max':(m,a,b,d)=>`До ${m}° над горизонтом, с ${a} на ${b}, около ${d} мин`,
-  'img.vis':'Видно глазом', 'img.brand':'Рассвет — трекер спутников', 'img.saved':'Картинка сохранена',
+  'img.vis':'В максимуме спутник освещён, небо тёмное', 'img.brand':'Рассвет — трекер спутников', 'img.saved':'Картинка сохранена',
   'quick.alt':'Высота', 'quick.v':'скорость', 'quick.sun':'на солнце', 'quick.shadow':'в тени Земли',
   'foot.short':'Снимки и данные: NASA, ESA, EOX (Copernicus Sentinel-2), GEBCO, Natural Earth, CelesTrak', 'foot.more':'Все источники и о проекте', 'follow.btn':'Следить', 'follow.stop':'Следим', 'follow.tip':'Камера летит вместе со спутником. Масштаб можно менять; перетаскивание карты снимает слежение.',
   'follow.ride':'Вид со спутника', 'follow.rideStop':'Выйти', 'follow.rideTip':'Камера на высоте спутника смотрит вперёд по ходу полёта; внизу плывёт Земля с рельефом. Только для низких орбит.',
@@ -1499,7 +1673,19 @@ ru:{
   'ambient.title':'Созерцание', 'ambient.hint':'Земля без панелей с медленным вращением',
   'ambient.full':'На весь экран',
   'route.choose':'Маршруты', 'route.orbit':'Вокруг Земли', 'route.dawn':'Вдоль рассвета',
-  'route.polar':'Полярная ночь', 'route.peaks':'Над Гималаями',
+  'route.polar':'Ночная сторона', 'route.peaks':'Над Гималаями', 'route.aurora':'Сияние смоделировано',
+  'route.journey':'Путешествие', 'route.journeyHint':'Смена пейзажей Земли', 'route.andes':'Над Андами', 'route.day':'Дневная сторона',
+  'route.observatory':'Обсерватория', 'route.observatoryHint':'Следить за спутниками по очереди',
+  'route.notFound':'Нет в каталоге', 'route.badNorad':'Неверный номер NORAD',
+  'route.next':'Следующая сцена', 'route.card':'Выйти и открыть карточку спутника',
+  'route.unavailable':'Нет свежих орбит', 'route.altitude':h=>`Расчётная высота · ${h} км`,
+  'ambient.hide':'Скрывать панель в покое', 'ambient.stopLabel':'Пауза', 'ambient.playLabel':'Пуск',
+  'sky.ground':'Вид с земли', 'sky.bearing':(az,dir,el)=>`Азимут ${az}° (${dir}) · высота ${el}°`,
+  'sky.age':n=>`Возраст орбиты · ${n} сут`, 'sky.peakNote':'Расчёт над горизонтом без учёта рельефа и погоды.',
+  'sky.zenith':'Почти над головой. Направление быстро меняется вблизи зенита.',
+  'sky.portion':(n,m)=>`Пунктир — видимая часть пролёта ${n} в пределах прогноза, до ${m}°.`,
+  'pass.portion':'В пределах прогноза', 'pass.throughout':'Весь интервал', 'pass.icsFull':n=>`В календарь · полные пролёты (${n})`,
+  'route.pause':'Приостановить маршрут', 'route.play':'Продолжить маршрут', 'route.return':'Вернуться к маршруту',
   'ambient.pause':'Остановить вращение', 'ambient.play':'Вращать Землю', 'ambient.sats':'Спутники на глобусе', 'ambient.exit':'Выйти',
   'alti.above':'над Землёй', 'alti.tip':'Высота камеры над поверхностью Земли. На телефоне нажмите, чтобы открыть шкалу высот.',
   'alti.barTip':'Нажмите на шкалу или отметку орбиты, чтобы изменить высоту камеры. Масштаб высот спутников настраивается во вкладке «Вид».',
@@ -1512,9 +1698,7 @@ ru:{
   'tour.4':'«Надо мной» покажет, какие спутники сейчас над вами, карту неба и когда пролетят «Рассветы». Точку можно выбрать на карте или найти город. Место остаётся только в вашем браузере.',
   'tour.5':'Внизу — машина времени: перемотка на ±3 суток и ускорение. «Сейчас» вернёт в реальное время. Готово — смотрите!',
   'tour.news':'«Новости» — космические новости из открытых лент и вкладка «Запуски»: ближайшие старты с отсчётом; кнопка «Космодром» покажет стартовый стол на глобусе. На телефоне — в меню «⋯».',
-  'tour.hNew':'Что нового', 'tour.n1':'Новый вид: состояние спутника одной фразой, крупные кнопки в карточке, а на шкале времени — полоса рассвета: видно, когда в точке под камерой ночь, сумерки и день.',
-  'tour.n2':'Поиск знает города: наберите «Казань» — и увидите, когда над ней пролетят спутники. В карточке теперь сразу видно, когда спутник будет над вами, и график высоты орбиты за месяц.',
-  'tour.n3':'В «Надо мной» — красный экран для наблюдений ночью и сравнение «Рассвета» со Starlink и OneWeb над вашей точкой. У каждого пролёта — кнопка картинки для соцсетей.',
+  'welcome.h':'С чего начать?', 'welcome.earth':'Смотреть Землю', 'welcome.city':'Что над городом',
   'hint.tilt':'Наклон и поворот камеры: правая кнопка мыши или Shift + перетаскивание', 'hint.tiltTouch':'Наклон камеры: двумя пальцами вверх-вниз, поворот — вращением двух пальцев', 'card.expand':'Развернуть карточку', 'card.collapse':'Свернуть карточку',
   'k.status':'Статус', 'k.system':'Система', 'k.operator':'Оператор', 'k.gen':'Поколение', 'k.program':'Программа', 'k.purpose':'Назначение', 'k.launch':'Пуск', 'k.experimental':'опытный',
   'k.noProgram':'В каталоге GCAT программа пока не указана.', 'k.activeBulk':'действующий, по выборке CelesTrak active',
@@ -1530,7 +1714,12 @@ ru:{
   'tag.stale7':'старше 7 суток', 'live.staleNote':'Точность положения низкая, особенно у аппаратов, поднимающих орбиту двигателями.', 'k.elSource':'Источник элементов', 'el.user':d=>`загружено пользователем ${d}`,
   'k.zone':'Зона покрытия', 'zone.val':(r,a)=>`радиус ${r} км, площадь ${a} млн км²`, 'zone.note':e=>`При минимальной высоте ${e}° над горизонтом и текущей высоте спутника; меняется в «Слоях» → «Покрытие».`,
   'k.speed':'Скорость', 'k.over':'Сейчас над', 'k.light':'Освещение', 'lit.sun':'освещён Солнцем', 'lit.shadow':'в тени Земли',
-  'k.nextPass':'Пролёт над вами', 'pass.none':'в ближайшие сутки не поднимется выше 15°', 'pass.always':(e,d)=>`всегда над горизонтом: ${e}° над горизонтом, направление ${d}`, 'pass.never':'не виден из вашей точки',
+  'k.nextPass':'Пролёт над вами', 'pass.none':'За этот период пролётов с высотой от 15° не найдено.', 'pass.continuous':m=>`Весь интервал на высоте от 10°, максимум ${m}°.`,
+  'pass.edge':'До границы прогноза меньше 30 секунд. Перемотайте время назад.', 'pass.missing':'Для прогноза недостаточно данных.', 'pass.clipped':'Показана часть пролёта в пределах прогноза.',
+  'sky.interval':(a,b)=>`${a} – ${b} · по времени устройства`, 'sky.used':(n,m)=>`В расчёте ${n} из ${m}`, 'sky.partial':'Данные неполные.', 'sky.peak':w=>`К максимуму пролёта · ${w}`,
+  'sky.condition':'Освещён Солнцем, небо тёмное', 'sky.legend':'Значок глаза означает, что спутник освещён, а Солнце ниже −6°. Видимость зависит от яркости и погоды.',
+  'cov.edge':'Для графика нужно хотя бы 5 минут прогноза. Перемотайте время назад.',
+  'pass.remindLate':'До начала пролёта меньше 5 минут или он уже идёт.',
   'pass.fmt':(when,max,from,to)=>`${when}, до ${max}° над горизонтом, с ${from} на ${to}`, 'pass.calc':'считаю…', 'pass.setLoc':'укажите своё место в панели «Надо мной»',
   'u.km':'км', 'u.kms':'км/с', 'u.days':'сут', 'u.min':'мин',
   'u.kmday':'км/сутки', 'k.orbitTrend':'Изменение орбиты', 'trend.raising':'поднимает орбиту', 'trend.decaying':'снижается', 'trend.fastdecay':'быстро снижается, сход близок', 'trend.changing':'орбита меняется: манёвр или притяжение Луны и Солнца', 'trend.stable':'орбита стабильна', 'trend.span':(d,x)=>`за ${d} дн: ${x} км`,
@@ -1545,7 +1734,7 @@ ru:{
     ['Типы орбит', 'Низкая — до 2000 км, виток за полтора-два часа: МКС, «Рассвет», Starlink. Средняя — около 20 тысяч км, виток примерно за 12 часов: навигационные ГЛОНАСС, GPS, Galileo. Геосинхронная — около 35 800 км, виток за сутки: геостационарный спутник висит над одной точкой экватора. Высокоэллиптическая — сильно вытянутая орбита, на которой спутник подолгу находится над северными широтами, как «Меридиан».'],
     ['Наземная трасса', 'Это проекция пути спутника на поверхность Земли. Пока спутник делает виток, Земля поворачивается под ним, поэтому каждый следующий проход низкого спутника смещается к западу — примерно на 24° долготы при витке около 95 минут.'],
     ['Зона покрытия', 'Круг на Земле, из которого спутник виден выше заданной высоты над горизонтом. Чем выше орбита, тем шире круг; чем выше минимальная высота над горизонтом (её можно менять в слоях), тем он уже: ниже 25–30° сигнал часто закрывают дома, деревья и рельеф.'],
-    ['Когда спутник видно глазом', 'Спутник светится отражённым солнечным светом. Увидеть его можно, когда он ещё освещён Солнцем, а у наблюдателя уже сумерки или ночь — Солнце опустилось ниже 6° под горизонт. Такие пролёты в «Надо мной» и в карточке помечены «можно увидеть глазом».']
+    ['Когда спутник в максимуме спутник освещён, небо тёмное', 'Значок глаза в списке пролётов показывает условия в точке максимальной высоты. Спутник освещён Солнцем, а у наблюдателя Солнце ниже −6°. Видимость зависит также от яркости аппарата, засветки и облачности.']
   ],
   'm3d.official':'официальная модель', 'm3d.credit':(c,p)=>`Модель: ${c} (NASA 3D Resources). Для сайта: ${p}.`, 'm3d.source':'Исходник',
   'm3d.open':'3D-модель аппарата', 'm3d.close':'Закрыть', 'm3d.schematic':'схема',
@@ -1592,7 +1781,7 @@ ru:{
   'dlg.p2':'Данные на сайте и так обновляются автоматически раз в сутки.', 'dlg.lines':(a,b)=>`строки ${a}–${b}: формат не распознан`, 'sky.h':'Над вами', 'sky.close':'Закрыть', 'sky.intro':'Покажем, какие спутники сейчас над вами и когда над вами пролетят «Рассветы». Координаты остаются в вашем браузере и никуда не отправляются.',
   'sky.locate':'Определить местоположение', 'sky.pick':'Выбрать точку на карте', 'sky.picking':'Нажмите на карту в нужном месте…', 'sky.denied':'Браузер не дал местоположение. Выберите точку на карте.',
   'sky.where':(la,lo)=>`Ваша точка: ${la}, ${lo}`, 'sky.change':'изменить', 'sky.nowH':n=>`Сейчас над горизонтом выше 10° — ${n}`, 'sky.nowNone':'Сейчас над вами нет спутников выбранных систем выше 10°.',
-  'sky.passesH':'Ближайшие пролёты «Рассветов»', 'sky.passesNone':'В ближайшие сутки «Рассветы» не поднимутся выше 15°.', 'sky.calc':'Считаю пролёты…', 'sky.visible':'можно увидеть глазом', 'sky.visTip':'Спутник освещён Солнцем, а у вас уже темно: в ясную погоду его можно заметить как движущуюся звёздочку.',
+  'sky.passesH':'Ближайшие пролёты «Рассветов»', 'sky.passesNone':'В расчёте нет пролётов с высотой от 15°.', 'sky.calc':'Считаю пролёты…', 'sky.visible':'освещён, небо тёмное', 'sky.visTip':'В максимуме спутник освещён, Солнце ниже −6°. Видимость зависит от яркости и погоды.',
   'sky.today':'сегодня', 'sky.tomorrow':'завтра', 'sky.el':e=>`${e}°`, 'sky.more':n=>`и ещё ${n}`,
   'tl.h':'Хронология «Рассвета»', 'tl.tip':'Пуски и планы группировки. Нажмите на пуск, чтобы выделить его спутники на карте; повторное нажатие снимает выделение.',
   'tl.batch':n=>`партия ${n}`, 'tl.reported':'сообщение', 'tl.catalogPending':'Орбиты пока не опубликованы', 'tl.source':'Сообщение оператора', 'tl.sats':n=>`${n} ${ruPl(n,'спутник','спутника','спутников')}`, 'tl.plan':'план', 'tl.inOrbit':n=>`На орбите ${n} ${ruPl(n,'аппарат','аппарата','аппаратов')}`,
@@ -1601,11 +1790,11 @@ ru:{
   'sky.chartAria':'Карта неба над вами: центр — зенит, край — горизонт, север вверху',
   'sky.chartNote':(n,w,el)=>`Пунктир — ближайший пролёт «Рассвета»: ${n}, ${w}, до ${el}° над горизонтом. Точки — спутники над вами сейчас.`,
   'sky.chartNoteNo':'Точки — спутники над вами сейчас: центр круга — зенит, край — горизонт, север вверху.',
-  'cov.h':el=>`«Рассвет» над вами выше ${el}°`, 'cov.nowL':'спутников сейчас', 'cov.now':'сейчас', 'cov.tick':h=>`+${h} ч`,
-  'cov.aria':'Сколько спутников «Рассвета» над вами в ближайшие сутки',
-  'cov.tip':'Сколько спутников «Рассвета» выше минимальной высоты над горизонтом (настройка «Мин. высота» в «Слоях») — сейчас и на 24 часа вперёд с шагом 5 минут. Это геометрия орбит, а не обещание связи: сервис ещё не работает.',
-  'cov.stats':(p,g,m)=>`Хотя бы один над вами ${p}% суток; самый долгий перерыв — ${g}; больше всего сразу — ${m}.`, 'cov.noGap':'нет',
-  'pass.go':'Перемотать время к этому пролёту', 'pass.went':w=>`Время — за минуту до пролёта (${w})`,
+  'cov.h':el=>`«Рассвет» над вами от ${el}°`, 'cov.nowL':'спутников сейчас', 'cov.now':'старт', 'cov.tick':h=>`+${h} ч`,
+  'cov.aria':'Число спутников «Рассвета» над точкой за период прогноза',
+  'cov.tip':'Сколько спутников «Рассвета» выше минимальной высоты над горизонтом (настройка «Мин. высота» в «Слоях») — с шагом 5 минут. Геометрия орбит не гарантирует связь.',
+  'cov.stats':(p,g,m)=>`Хотя бы один спутник в ${p}% отсчётов. Максимум одновременно — ${m}. Самый долгий перерыв — ${g}. Шаг 5 минут, короткие пролёты можно пропустить.`, 'cov.noGap':'нет',
+  'pass.go':'Перемотать время к этому пролёту', 'pass.went':w=>`Время на карте — ${w}`,
   'sea':{arctic:'Северный Ледовитый океан', southern:'Южный океан', atlantic:'Атлантический океан', pacific:'Тихий океан', indian:'Индийский океан', med:'Средиземное море', black:'Чёрное море', caspian:'Каспийское море', baltic:'Балтийское море', red:'Красное море', gulf:'Персидский залив', mexico:'Мексиканский залив', carib:'Карибское море', okhotsk:'Охотское море', bering:'Берингово море', japan:'Японское море', hudson:'Гудзонов залив', north:'Северное море', scs:'Южно-Китайское море', barents:'Баренцево море', kara:'Карское море', laptev:'море Лаптевых', esib:'Восточно-Сибирское море', chukchi:'Чукотское море'}
 },
 en:{
@@ -1647,6 +1836,8 @@ en:{
   'layer.nightLevel':'Night side brightness', 'tip.nightLevel':'How visible continents, ocean and clouds are on the night side. Real nights show only city lights (0%); further right adds soft "moonlight", like long-exposure photos and wallpapers.',
   'nl.real':'realistic', 'nl.wall':'wallpaper', 'nl.m0':'City lights and twilight only', 'nl.m100':'Bright night side, like a wallpaper',
   'layer.clouds':'Clouds', 'tip.clouds':'Cloud cover on the globe: the daily cloud map (or NASA\'s general one if it is missing). Clouds fade out as you zoom in.',
+  'cloud.off':'Off', 'cloud.soft':'Light', 'cloud.full':'Full', 'cloud.hidden':'Clouds hidden',
+  'cloud.base':'NASA base map', 'cloud.daily':'EUMETSAT · retrieved ', 'cloud.wait':'Loading clouds…', 'cloud.none':'Cloud map unavailable',
   'layer.tails':'Satellite trails', 'tip.tails':'A short fading trail behind each satellite shows where and how fast it is moving.',
   'layer.elev':'Min. elevation above horizon', 'tip.elev':'Below this elevation above the horizon a satellite is not usable: buildings, trees and terrain block the signal. Higher threshold — smaller coverage zone. Affects only the zone circles.',
   'tab.sys':'Systems', 'tab.flt':'Filters', 'tab.view':'View', 'nav.country':'Country', 'nav.type':'System type', 'nav.all':'All',
@@ -1660,9 +1851,9 @@ en:{
   'wiki.tip':s=>`Read more on Wikipedia: ${s}`, 'wiki.aria':s=>`Wikipedia article: ${s}`, 'wiki.more':'Read more', 'wiki.src':'Wikipedia',
   'legend.sat':'Each satellite has its own colour; the same colour is used in the table and card.', 'legend.none':'No systems selected.', 'legend.more':n=>`and ${n} more ${enPl(n,'launch','launches')}`, 'legend.batch':n=>`, batch ${n}`,
   'card.close':'Close card', 'card.share':'Share a link to this satellite', 'toast.copied':'Link copied', 'perf.lite':'The GPU cannot keep up — switched to a lighter globe mode', 'btn.shareView':'Link to this view', 'tip.shareView':'Copy a link that opens the site exactly in this view: 2D or 3D, place, zoom, tilt, moment in time and the selected satellite.',
-  'pass.ics':'Add to calendar (.ics file, reminder 5 minutes before)', 'pass.icsAll':'All passes to calendar', 'pass.remind':'Remind me 5 minutes before (while this tab is open)', 'pass.remindOn':'Reminder is on',
+  'pass.ics':'Add to calendar (.ics file, reminder 5 minutes before)', 'pass.icsAll':'Add displayed passes to calendar', 'pass.remind':'Remind me 5 minutes before (while this tab is open)', 'pass.remindOn':'Reminder is on',
   'pass.remindLive':'Reminders work only in real time — press “Now”', 'pass.remindSet':m=>`I will remind you 5 minutes before the pass (in ${m} min) while this tab is open`, 'pass.remindOff':'Reminder removed',
-  'pass.notify':(n,max)=>`In 5 minutes: ${n} pass, up to ${max}° above the horizon`, 'pass.icsSum':(n,max)=>`${n} pass (up to ${max}°)`, 'pass.icsDesc':(a0,a1,max,vis)=>`From ${a0} to ${a1}, up to ${max}° above the horizon.${vis?' Visible to the naked eye.':''}`,
+  'pass.notify':(n,max)=>`In 5 minutes: ${n} pass, up to ${max}° above the horizon`, 'pass.icsSum':(n,max)=>`${n} pass (up to ${max}°)`, 'pass.icsDesc':(a0,a1,max,vis)=>`From ${a0} to ${a1}, up to ${max}° above the horizon.${vis?' Sunlit at peak elevation under a dark sky. Visibility depends on brightness and weather.':''}`,
   'link.view':'Link opened: view, time and satellite as shared', 'link.timeClamped':'The link time is outside ±3 days — showing the nearest available moment', 'lg.earth':'Earth', 'lg.sats':'Satellites', 'lg.cover':'Coverage', 'aria.info':'Explain',
   'elev.hint':(e,h,r)=>`Zone: where a satellite at ${h} km is seen higher than ${e}° above the horizon — radius ≈ ${r} km`,
   'elev.m0':'0° — the satellite is just above the horizon (theoretical maximum zone)', 'elev.m10':'10° — typical threshold for ground stations', 'elev.m25':'25° — typical threshold for LEO internet user terminals', 'elev.m40':'40° — solid reception even between buildings',
@@ -1680,7 +1871,7 @@ en:{
   'follow.chaseLoad':'Loading the 3D model…', 'follow.chaseFail':'The model did not load — try “Satellite view”',
   'follow.chaseOn':'Flying along. The model is shown larger than real. “Exit” or “Back” returns the previous view',
   'follow.exited':'Flight stopped — back to the normal view',
-  'quick.pass':(w,m)=>`Over you ${w}, up to ${m}° high`, 'quick.vis':'visible to the naked eye',
+  'quick.pass':(w,m)=>`Over you ${w}, up to ${m}° high`, 'quick.vis':'sunlit at peak elevation under a dark sky',
   'alt.h':'Orbit altitude over a month', 'alt.note':'Daily mean altitude from the orbital elements; one dot per day.',
   'alt.aria':(a,b,n)=>`Orbit altitude: was ${a} km, now ${b} km, days: ${n}`,
   'alt.sys':(n,u,d,f)=>`Whole ${n} system: raising orbit — ${u}, decaying — ${d}, no notable change — ${f}.`,
@@ -1692,15 +1883,15 @@ en:{
   'btn.install':'Install the app', 'tip.install':'The tracker on your Home Screen or in your apps: opens in its own window and works offline',
   'search.place':'passes over this place', 'sky.cityPh':'City, e.g. Kazan', 'sky.cityNone':'This city is not in the list. Try a larger city nearby or pick a point on the map.',
   'sky.cityWait':'The list of cities is still loading…', 'sky.whereName':n=>`Your point: ${n}`, 'sky.or':'or find a city:',
-  'cmp.h':'Compared with other networks', 'cmp.p':'How many Rassvet, OneWeb and Starlink satellites will be above your point over the next day.',
+  'cmp.h':'Compared with other networks', 'cmp.p':'How many Rassvet, OneWeb and Starlink satellites will be above this location during the forecast period.',
   'cmp.go':'Compare with Starlink and OneWeb', 'cmp.again':'Recalculate', 'cmp.calc':p=>`Calculating… ${p}%`, 'cmp.loading':'Loading the Starlink catalogue…',
   'status.reference':'Reference status as of its source date. See the altitude chart for current orbital trends.',
-  'pass.stale':'Prediction unavailable: orbital elements are missing or older than 7 days.',
+  'pass.stale':'No usable orbital data. Elements older than 7 days are excluded.',
   'live.expired':'Position and prediction disabled: orbital data has expired. Last known epoch:',
-  'cmp.net':'Network', 'cmp.now':'Now', 'cmp.any':'Time covered', 'cmp.gap':'Longest gap',
-  'cmp.note':el=>`For the next day in 5-minute steps; the same threshold for all — higher than ${el}° above the horizon. This compares the number of satellites in the sky, not connection speed. Passes between samples may be missed; elements older than 7 days are excluded.`,
+  'cmp.net':'Network', 'cmp.now':'At start', 'cmp.any':'Time covered', 'cmp.gap':'Longest gap',
+  'cmp.note':el=>`At least ${el}° for each network. Five-minute samples may miss short passes. Counts show satellites included out of the catalogue total. Elements older than 7 days are excluded.`,
   'pass.img':'Picture for social media', 'img.place':n=>`Seen from ${n}`, 'img.max':(m,a,b,d)=>`Up to ${m}° high, from ${a} to ${b}, about ${d} min`,
-  'img.vis':'Visible to the naked eye', 'img.brand':'Rassvet satellite tracker', 'img.saved':'Picture saved',
+  'img.vis':'Sunlit at peak elevation under a dark sky', 'img.brand':'Rassvet satellite tracker', 'img.saved':'Picture saved',
   'quick.alt':'Altitude', 'quick.v':'speed', 'quick.sun':'in sunlight', 'quick.shadow':'in the Earth’s shadow',
   'foot.short':'Imagery and data: NASA, ESA, EOX (Copernicus Sentinel-2), GEBCO, Natural Earth, CelesTrak', 'foot.more':'All sources and about', 'follow.btn':'Follow', 'follow.stop':'Following', 'follow.tip':'The camera flies along with the satellite. You can zoom; dragging the map stops following.',
   'follow.ride':'Satellite view', 'follow.rideStop':'Exit', 'follow.rideTip':'The camera at the satellite height looks ahead along its path, with the Earth and its relief passing below. Low orbits only.',
@@ -1713,7 +1904,19 @@ en:{
   'ambient.title':'Ambient view', 'ambient.hint':'Watch Earth rotate slowly with the panels hidden',
   'ambient.full':'Full screen',
   'route.choose':'Routes', 'route.orbit':'Around Earth', 'route.dawn':'Along the sunrise',
-  'route.polar':'Polar night', 'route.peaks':'Above the Himalayas',
+  'route.polar':'Night side', 'route.peaks':'Above the Himalayas', 'route.aurora':'Simulated aurora',
+  'route.journey':'Journey', 'route.journeyHint':'A changing view of Earth', 'route.andes':'Above the Andes', 'route.day':'Day side',
+  'route.observatory':'Observatory', 'route.observatoryHint':'Follow satellites one at a time',
+  'route.notFound':'Not in the catalogue', 'route.badNorad':'Invalid NORAD ID',
+  'route.next':'Next scene', 'route.card':'Exit and open satellite details',
+  'route.unavailable':'No recent orbits', 'route.altitude':h=>`Estimated altitude · ${h} km`,
+  'ambient.hide':'Hide controls when idle', 'ambient.stopLabel':'Pause', 'ambient.playLabel':'Play',
+  'sky.ground':'View from the ground', 'sky.bearing':(az,dir,el)=>`Azimuth ${az}° (${dir}) · elevation ${el}°`,
+  'sky.age':n=>`Orbit age · ${n} days`, 'sky.peakNote':'Calculated above a clear horizon, excluding terrain and weather.',
+  'sky.zenith':'Almost overhead. The bearing changes rapidly near the zenith.',
+  'sky.portion':(n,m)=>`The dashed line shows the part of the ${n} pass within this forecast, up to ${m}°.`,
+  'pass.portion':'Within the forecast', 'pass.throughout':'Entire interval', 'pass.icsFull':n=>`Add complete passes to calendar (${n})`,
+  'route.pause':'Pause route', 'route.play':'Resume route', 'route.return':'Return to route',
   'ambient.pause':'Pause rotation', 'ambient.play':'Rotate Earth', 'ambient.sats':'Satellites on the globe', 'ambient.exit':'Exit',
   'alti.above':'above Earth', 'alti.tip':'Camera height above the Earth surface. On a phone, tap to open the height scale.',
   'alti.barTip':'Tap the scale or an orbit mark to change camera height. Adjust satellite altitude scale in the View tab.',
@@ -1726,9 +1929,7 @@ en:{
   'tour.4':'“Overhead” shows which satellites are above you now, a sky map and when Rassvets will pass. Pick a point on the map or find a city. Your location stays in your browser.',
   'tour.5':'At the bottom is the time machine: scrub ±3 days and speed up. “Now” returns to real time. That’s it — enjoy!',
   'tour.news':'“News” — space news from public feeds and a “Launches” tab: upcoming launches with a countdown; the “Launch site” button marks the pad on the globe. On a phone it is in the “⋯” menu.',
-  'tour.hNew':'What’s new', 'tour.n1':'A new look: the satellite state in one sentence, large card buttons, and a dawn strip on the time bar showing night, twilight and day under the camera.',
-  'tour.n2':'Search knows cities: type “Kazan” to see when satellites pass over it. The card now shows when the satellite will be over you and a month of orbit altitude.',
-  'tour.n3':'“Overhead” has a red screen for night observing and compares Rassvet with Starlink and OneWeb over your point. Every pass has a button for a social media picture.',
+  'welcome.h':'Where to start?', 'welcome.earth':'Watch Earth', 'welcome.city':'What’s above a city?',
   'hint.tilt':'Tilt and rotate the camera: right mouse button or Shift + drag', 'hint.tiltTouch':'Tilt the camera: two fingers up and down; rotate by twisting two fingers', 'card.expand':'Expand card', 'card.collapse':'Collapse card',
   'k.status':'Status', 'k.system':'System', 'k.operator':'Operator', 'k.gen':'Generation', 'k.program':'Programme', 'k.purpose':'Purpose', 'k.launch':'Launch', 'k.experimental':'experimental',
   'k.noProgram':'GCAT does not list a programme yet.', 'k.activeBulk':'active, per the CelesTrak active list',
@@ -1744,7 +1945,12 @@ en:{
   'tag.stale7':'older than 7 days', 'live.staleNote':'Position accuracy is low, especially for satellites raising their orbit with thrusters.', 'k.elSource':'Elements source', 'el.user':d=>`loaded by user ${d}`,
   'k.zone':'Coverage', 'zone.val':(r,a)=>`radius ${r} km, area ${a} million km²`, 'zone.note':e=>`At ${e}° minimum elevation and the current altitude; change it in Layers → Coverage.`,
   'k.speed':'Speed', 'k.over':'Now over', 'k.light':'Lighting', 'lit.sun':'in sunlight', 'lit.shadow':'in Earth’s shadow',
-  'k.nextPass':'Pass over you', 'pass.none':'will not rise above 15° in the next 24 hours', 'pass.always':(e,d)=>`always above the horizon: ${e}° high, towards ${d}`, 'pass.never':'not visible from your location',
+  'k.nextPass':'Pass over you', 'pass.none':'No passes reaching 15° found in this interval.', 'pass.continuous':m=>`At least 10° throughout this interval, peaking at ${m}°.`,
+  'pass.edge':'Less than 30 seconds left in the forecast range. Move the clock back.', 'pass.missing':'Insufficient data for a forecast.', 'pass.clipped':'Only the portion within the forecast is shown.',
+  'sky.interval':(a,b)=>`${a} – ${b} · device time`, 'sky.used':(n,m)=>`${n} of ${m} included`, 'sky.partial':'Partial data.', 'sky.peak':w=>`Jump to peak · ${w}`,
+  'sky.condition':'Sunlit under a dark sky', 'sky.legend':'An eye means the satellite is sunlit and the Sun is below −6°. Visibility depends on brightness and weather.',
+  'cov.edge':'The chart needs at least 5 minutes of forecast time. Move the clock back.',
+  'pass.remindLate':'The pass is already in progress or starts in under 5 minutes.',
   'pass.fmt':(when,max,from,to)=>`${when}, up to ${max}° high, from ${from} to ${to}`, 'pass.calc':'calculating…', 'pass.setLoc':'set your location in the “Overhead” panel',
   'u.km':'km', 'u.kms':'km/s', 'u.days':'days', 'u.min':'min',
   'u.kmday':'km/day', 'k.orbitTrend':'Orbit change', 'trend.raising':'raising orbit', 'trend.decaying':'decaying', 'trend.fastdecay':'decaying fast, reentry near', 'trend.changing':'orbit changing: a manoeuvre or the pull of the Moon and Sun', 'trend.stable':'orbit stable', 'trend.span':(d,x)=>`${x} km over ${d} d`,
@@ -1759,7 +1965,7 @@ en:{
     ['Orbit types', 'Low — up to 2,000 km, one revolution in one and a half to two hours: the ISS, Rassvet, Starlink. Medium — about 20,000 km, one revolution in roughly 12 hours: the GLONASS, GPS and Galileo navigation systems. Geosynchronous — about 35,800 km, one revolution per day: a geostationary satellite stays above one point of the equator. Highly elliptical — a strongly elongated orbit on which the satellite spends a long time over northern latitudes, like Meridian.'],
     ['Ground track', 'The projection of the satellite path onto the Earth\'s surface. While the satellite completes a revolution, the Earth turns beneath it, so each next pass of a low satellite shifts west — by about 24° of longitude for a revolution of about 95 minutes.'],
     ['Coverage zone', 'A circle on the Earth from which the satellite is seen above a given elevation. The higher the orbit, the wider the circle; the higher the minimum elevation (adjustable in the layers), the narrower it is: below 25–30° buildings, trees and terrain often block the signal.'],
-    ['When a satellite is visible to the eye', 'A satellite shines with reflected sunlight. You can see it when it is still sunlit while the observer is already in twilight or darkness — the Sun is more than 6° below the horizon. Such passes are marked "naked-eye visible" in Overhead and in the card.']
+    ['When a satellite is visible to the eye', 'In the pass list the eye icon describes conditions at peak elevation. The satellite is sunlit and the Sun is below −6° at your location. Visibility also depends on brightness, light pollution and cloud cover.']
   ],
   'm3d.official':'official model', 'm3d.credit':(c,p)=>`Model: ${c} (NASA 3D Resources). For the web: ${p}.`, 'm3d.source':'Source',
   'm3d.open':'3D model of the satellite', 'm3d.close':'Close', 'm3d.schematic':'schematic',
@@ -1806,7 +2012,7 @@ en:{
   'dlg.p2':'Data on the site is updated automatically once a day anyway.', 'dlg.lines':(a,b)=>`lines ${a}–${b}: format not recognised`, 'sky.h':'Overhead', 'sky.close':'Close', 'sky.intro':'See which satellites are above you right now and when the Rassvets will pass over. Your coordinates stay in your browser and are not sent anywhere.',
   'sky.locate':'Use my location', 'sky.pick':'Pick a point on the map', 'sky.picking':'Click the map at the desired spot…', 'sky.denied':'The browser did not share a location. Pick a point on the map.',
   'sky.where':(la,lo)=>`Your point: ${la}, ${lo}`, 'sky.change':'change', 'sky.nowH':n=>`Above 10° right now — ${n}`, 'sky.nowNone':'No satellites of the selected systems are above 10° over you right now.',
-  'sky.passesH':'Next Rassvet passes', 'sky.passesNone':'No Rassvet will rise above 15° in the next 24 hours.', 'sky.calc':'Calculating passes…', 'sky.visible':'naked-eye visible', 'sky.visTip':'The satellite is sunlit while it is already dark where you are: on a clear night you may spot it as a moving star.',
+  'sky.passesH':'Next Rassvet passes', 'sky.passesNone':'No calculated passes reach 15° in this interval.', 'sky.calc':'Calculating passes…', 'sky.visible':'sunlit, dark sky', 'sky.visTip':'At peak elevation the satellite is sunlit and the Sun is below −6°. Visibility depends on brightness and weather.',
   'sky.today':'today', 'sky.tomorrow':'tomorrow', 'sky.el':e=>`${e}°`, 'sky.more':n=>`and ${n} more`,
   'tl.h':'Rassvet timeline', 'tl.tip':'Launches and plans of the constellation. Click a launch to highlight its satellites on the map; click again to clear.',
   'tl.batch':n=>`batch ${n}`, 'tl.reported':'announcement', 'tl.catalogPending':'Orbital elements not published yet', 'tl.source':'Operator announcement', 'tl.sats':n=>`${n} ${enPl(n,'satellite','satellites')}`, 'tl.plan':'plan', 'tl.inOrbit':n=>`${n} ${enPl(n,'spacecraft','spacecraft')} in orbit`,
@@ -1815,11 +2021,11 @@ en:{
   'sky.chartAria':'Sky map above you: centre is the zenith, the edge is the horizon, north is up',
   'sky.chartNote':(n,w,el)=>`Dashed: the next Rassvet pass — ${n}, ${w}, up to ${el}° above the horizon. Dots: satellites above you now.`,
   'sky.chartNoteNo':'Dots: satellites above you now; centre is the zenith, the edge is the horizon, north is up.',
-  'cov.h':el=>`Rassvet above you higher than ${el}°`, 'cov.nowL':'satellites now', 'cov.now':'now', 'cov.tick':h=>`+${h} h`,
-  'cov.aria':'How many Rassvet satellites are above you over the next day',
-  'cov.tip':'How many Rassvet satellites are above the minimum elevation (the “Min. elevation” setting in Layers) — now and for 24 hours ahead in 5-minute steps. This is orbit geometry, not a promise of service: it has not launched yet.',
-  'cov.stats':(p,g,m)=>`At least one above you ${p}% of the day; longest gap — ${g}; most at once — ${m}.`, 'cov.noGap':'none',
-  'pass.go':'Jump the time to this pass', 'pass.went':w=>`Time set to a minute before the pass (${w})`,
+  'cov.h':el=>`Rassvet at ${el}° or higher`, 'cov.nowL':'satellites now', 'cov.now':'start', 'cov.tick':h=>`+${h} h`,
+  'cov.aria':'Rassvet satellite count above the point during the forecast period',
+  'cov.tip':'How many Rassvet satellites are above the minimum elevation (the “Min. elevation” setting in Layers) — sampled every 5 minutes. Orbital geometry cannot guarantee service.',
+  'cov.stats':(p,g,m)=>`At least one in ${p}% of samples. Maximum at once — ${m}. Longest gap — ${g}. Five-minute sampling can miss short passes.`, 'cov.noGap':'none',
+  'pass.go':'Jump the time to this pass', 'pass.went':w=>`Map time set to ${w}`,
   'sea':{arctic:'Arctic Ocean', southern:'Southern Ocean', atlantic:'Atlantic Ocean', pacific:'Pacific Ocean', indian:'Indian Ocean', med:'Mediterranean Sea', black:'Black Sea', caspian:'Caspian Sea', baltic:'Baltic Sea', red:'Red Sea', gulf:'Persian Gulf', mexico:'Gulf of Mexico', carib:'Caribbean Sea', okhotsk:'Sea of Okhotsk', bering:'Bering Sea', japan:'Sea of Japan', hudson:'Hudson Bay', north:'North Sea', scs:'South China Sea', barents:'Barents Sea', kara:'Kara Sea', laptev:'Laptev Sea', esib:'East Siberian Sea', chukchi:'Chukchi Sea'}
 }};
 function t(k, ...a){ const v = (I18N[LANG][k] !== undefined) ? I18N[LANG][k] : I18N.ru[k]; if(v===undefined) return k; return typeof v==='function' ? v(...a) : v; }
@@ -1982,8 +2188,9 @@ function loadSystems(){
 /* вынесенные блоки (Starlink, ~3 МБ): грузятся после первого кадра; до этого система видна в списке с «…» */
 /* Большие блоки (Starlink ~2,7 МБ, OneWeb, …) скачиваются, только когда система включена, или для поиска и ссылки на
    спутник из них (all=true). Раньше качались при каждом входе, даже выключенные. */
-async function loadDeferredSystems(all=false, retry=false){
+async function loadDeferredSystems(all=false, retry=false, stop=null){
   for(const sys of systems){
+    if(stop?.()) break;
     if(!sys.pendingSrc || (!all && !sys.enabled) || (sys.loadFailed && !retry)) continue;
     if(sys.loading){ await sys.loading; continue; }
     sys.loadFailed=false;
@@ -2372,8 +2579,10 @@ function loadEarthTextures(){
     im.onerror=()=>{};
     im.src=src; };
   // день — та же летняя текстура NASA Blue Marble (июль 2004), что у 3D-глобуса; earth-day.jpg (зимний снимок со снегом) — запасная
-  fetch('globe/globe.json').then(r=>r.ok?r.json():null).catch(()=>null).then(man=>{
-    const f=man && man.textures && man.textures.color && man.textures.color[isMobileGPU()?'2048':'4096'];
+  const manifest=GL3.man ? Promise.resolve(GL3.man) : fetch('globe/globe.json').then(r=>r.ok?r.json():null).catch(()=>null);
+  manifest.then(man=>{
+    const width=slowGlobeNetwork()?1024:isMobileGPU()?2048:4096;
+    const f=man?.textures?.color?.[width];
     if(!f) return load('earth-day.jpg', im=>imgDay=im);
     const im=new Image(); im.decoding='async';
     im.onload=()=>{ imgDay=im; drawBase(); nightCache.key=''; geoCache=null; };
@@ -2495,24 +2704,29 @@ function readColors(){
     lci:cssRgb('--l-city'), halo:cssRgb('--halo'), dot:cssRgb('--city-dot'), text:cssRgb('--map-label'), accent:cssRgb('--map-accent') };
 }
 
-function geoLayers(){
+function geoLayers(phase=3){
   const G=S.view==='globe', z=S.vs.zoom;
+  const layers=[new deck.BitmapLayer({ id:'base', image: G?baseGlobe:baseMap, bounds: G?BOUNDS_GLOBE:BOUNDS_MAP, _imageCoordinateSystem: deck.COORDINATE_SYSTEM.LNGLAT })];
+  if(phase<2) return layers;
   const adminAlpha = Math.max(0,Math.min(1,(z-2.2)/0.8));
   const fontFamily = FONT_FAMILY, flat=!drapeOn();
   const textCommon = { sizeUnits:'pixels', billboard:true, fontFamily, characterSet:charset, fontSettings:FONT_SETTINGS,
     outlineWidth:OUTLINE, outlineColor:[...colors.halo,235], parameters:{depthCompare:'always'}, getTextAnchor:'middle', getAlignmentBaseline:'center' };
-  return [
-    new deck.BitmapLayer({ id:'base', image: G?baseGlobe:baseMap, bounds: G?BOUNDS_GLOBE:BOUNDS_MAP, _imageCoordinateSystem: deck.COORDINATE_SYSTEM.LNGLAT }),
+  layers.push(
     new deck.PathLayer({ id:'admin', data: G?geo.admin3:geo.admin, getPath:d=>d, getColor:[...colors.admin,255], opacity:adminAlpha, getWidth:0.8, widthUnits:'pixels', visible:flat && adminAlpha>0 }),
     new deck.PathLayer({ id:'coast', visible:flat, data: G?geo.coast3:geo.coast, getPath:d=>d, getColor:[...colors.coast,220], getWidth:0.9, widthUnits:'pixels' }),
     new deck.PathLayer({ id:'borders', visible:flat, data: G?geo.borders3:geo.borders, getPath:d=>d, getColor:[...colors.border,235], getWidth:1.1, widthUnits:'pixels' }),
+  );
+  if(phase<3) return layers;
+  layers.push(
     new deck.ScatterplotLayer({ id:'city-dots', data:placed.city, getPosition:d=>[d.lon,d.lat], getRadius:d=>d.cap?3:2.2, radiusUnits:'pixels', getFillColor:[...colors.dot,230],
       stroked:true, getLineColor:[...colors.halo,255], lineWidthUnits:'pixels', getLineWidth:1, parameters:{depthCompare:'always'} }),
     new deck.TextLayer({ ...textCommon, id:'lbl-region', data:placed.region, getPosition:d=>[d.lon,d.lat], getText:d=>d.t, getSize:11, getColor:d=>[...colors.lr,d.dim?80:255], fontWeight:400 }),
     new deck.TextLayer({ ...textCommon, id:'lbl-city', data:placed.city, getPosition:d=>[d.lon,d.lat], getText:d=>d.t, getSize:d=>d.cap?12.5:11.5, getColor:d=>[...colors.lci,d.dim?80:255],
       getTextAnchor:'start', getPixelOffset:[7,0], fontWeight:500 }),
     new deck.TextLayer({ ...textCommon, id:'lbl-country', data:placed.country, getPosition:d=>[d.lon,d.lat], getText:d=>d.t, getSize:d=>d.size, getColor:d=>[...colors.lc,d.dim?80:255], fontWeight:600 }),
-  ];
+  );
+  return layers;
 }
 
 let frameData=null;
@@ -2523,7 +2737,7 @@ function satBuffers(n){
   const cap=Math.max(n, Math.ceil(SATBUF.cap*1.5), 256);
   Object.assign(SATBUF, { cap, P:new Float32Array(cap*3), C:new Uint8Array(cap*4), Cg:new Uint8Array(cap*4), Rr:new Float32Array(cap), Rg:new Float32Array(cap), L:new Uint8Array(cap*4), styleKey:'', idx:null });
 }
-function satLayers(t,pointsOnly=false){
+function satLayers(t,pointsOnly=false,showLabels=true){
   const G=S.view==='globe';
   // видимые аппараты -> бинарные атрибуты
   const idx=[]; for(const i of visList) if(valid[i]) idx.push(i);
@@ -2582,10 +2796,10 @@ function satLayers(t,pointsOnly=false){
     layers.push(new deck.ScatterplotLayer({ id:'obs', data:[o], getPosition:d=>d, radiusUnits:'pixels', billboard:true, getRadius:5, getFillColor:[...colors.accent,255], stroked:true, getLineColor:[...colors.halo,255], lineWidthUnits:'pixels', getLineWidth:2, parameters:{depthCompare:'always'} })); }
   // аппараты
   layers.push(new deck.ScatterplotLayer({ id:'sats-glow', data:{length:n, attributes:{getPosition:dP, getFillColor:B.d.Cg, getRadius:B.d.Rg}},
-    radiusScale:pointsOnly?0.65:1,
+    radiusScale:pointsOnly && ambient.active?0.65:1,
     radiusUnits:'pixels', billboard:true, stroked:false, pickable:false, parameters:G?{depthWriteEnabled:false}:{depthCompare:'always'} }));
   layers.push(new deck.ScatterplotLayer({ id:'sats', data:{length:n, attributes:{getPosition:dP, getFillColor:B.d.C, getRadius:B.d.Rr, getLineColor:B.d.L}},
-    radiusScale:pointsOnly?0.52:1,
+    radiusScale:pointsOnly && ambient.active?0.52:1,
     radiusUnits:'pixels', billboard:true, stroked:true, lineWidthUnits:'pixels', getLineWidth:1.3, pickable:true, autoHighlight:true, highlightColor:[255,255,255,90],
     parameters:G?{}:{depthCompare:'always'} }));
   if(pointsOnly) return layers;
@@ -2603,7 +2817,7 @@ function satLayers(t,pointsOnly=false){
         stroked:true, getLineColor:[...colors.halo,255], lineWidthUnits:'pixels', getLineWidth:1.5, parameters:{depthCompare:'always'} }));
     }
   }
-  if(S.labels){
+  if(showLabels && S.labels){
     layers.push(new deck.TextLayer({ id:'lbl-sats', data:satLabelData, getPosition:d=>d.p, updateTriggers:{getPosition:satLabelPosV}, getText:d=>d.t, getColor:d=>[...d.c,255], getSize:11.5, sizeUnits:'pixels',
       fontFamily:FONT_FAMILY, fontWeight:600, characterSet:charset, fontSettings:FONT_SETTINGS, outlineWidth:OUTLINE, outlineColor:[...colors.halo,240],
       getTextAnchor:'start', getAlignmentBaseline:'center', getPixelOffset:[10,0], billboard:true, parameters:{depthCompare:'always'} }));
@@ -2731,6 +2945,25 @@ function bodyGap(now){
   if(isMobileGPU() && nearFade()>0) g=Math.max(g,31);
   return g;
 }
+// deck.gl компилирует программы при добавлении слоёв, даже невидимых.
+// После каждого показанного кадра даём камере обработать ввод до следующей группы.
+const startupLayers={phase:0, paintedAt:null, surface:null};
+function startupPainted(){
+  const s=startupLayers;
+  if(s.phase===3 || ambient.active || !deckgl?.props.layers.length) return;
+  const id=deckgl.props.layers[0].id;
+  if(s.paintedAt===null || s.surface!==id){ s.surface=id; s.paintedAt=performance.now(); }
+}
+function layerPhase(now){
+  const s=startupLayers;
+  if(s.phase===3 || s.paintedAt===null || document.hidden || POINTERS.size || zoomMotion ||
+     now-lastInteract<220 || now-lastZoomAt<320) return s.phase;
+  // На медленной сети резервная карта сама становится полноценной. Появившееся фото сначала рисуем отдельно.
+  const waiting=S.view==='globe' && !GL3.tex && !GL3.failed;
+  if(s.surface!==(photoGlobe()?'earth':'base') || now-s.paintedAt<(waiting && !s.phase ? 900 : 100)) return s.phase;
+  s.paintedAt=null; geoCache=null;
+  return ++s.phase;
+}
 function tick(){
   if(window.__rassvetFatal) return;
   if(moonActive || M3D){ earthParked=true;return; }
@@ -2762,16 +2995,19 @@ function tickBody(){
   const p0=performance.now(); propagateAll(T.sim); const p1=performance.now();
   if(pendingFly>=0 && valid[pendingFly]){ flyTo(pendingFly); pendingFly=-1; }
   followTick();
-  computeSatLabels(); const p2=performance.now();
+  const phase=layerPhase(now);
+  if(phase===3) computeSatLabels();
+  const p2=performance.now();
   // Deck двигает подписи вместе с камерой. Во время зума реже пересчитываем
   // только их взаимные перекрытия, после остановки сразу возвращаем обычный ритм.
-  if(labelsDirty && now-lastLabelT>(now-lastZoomAt<90?180:90)){ if(computeGeoLabels()){ labelsDirty=false; lastLabelT=now; geoCache=null; } }
+  if(phase===3 && labelsDirty && now-lastLabelT>(now-lastZoomAt<90?180:90)){ if(computeGeoLabels()){ labelsDirty=false; lastLabelT=now; geoCache=null; } }
   updateDrape();
-  if(!geoCache) geoCache=geoLayers();
-  const sl=satLayers(T.sim); const p3=performance.now();
+  if(!geoCache) geoCache=geoLayers(phase);
+  const sl=phase ? satLayers(T.sim,phase===1,phase===3) : [];
+  const p3=performance.now();
   const P3=photoGlobe(), nl=P3?null:nightLayer(T.sim, S.view==='globe'), under=P3?earthLayers(T.sim):[geoCache[0]];
   if(S.view==='map' && S.vs.zoom>=4 && /^https?:$/.test(location.protocol) && !location.hostname.endsWith('.github.io')) under.push(mapDetailLayer());
-  if(nl) under.push(nl); if(zoneBitmapLayer && !drapeOn()) under.push(zoneBitmapLayer);
+  if(nl) under.push(nl); if(phase>=2 && zoneBitmapLayer && !drapeOn()) under.push(zoneBitmapLayer);
   deckgl.setProps({ layers: [...under, ...geoCache.slice(1), ...sl] });
   drawAtmoGL();
   PERF.prop=PERF.prop*0.9+(p1-p0)*0.1; PERF.labels=PERF.labels*0.9+(p2-p1)*0.1; PERF.layers=PERF.layers*0.9+(p3-p2)*0.1; PERF.frame=PERF.frame*0.9+dt*0.1;
@@ -3904,14 +4140,42 @@ async function enterMoon(route,modelId){
   if(opener.getAttribute('aria-busy')==='true' || document.querySelector('#moonExplorer')?.open) return;
   moonActive=true;
   opener.setAttribute('aria-busy','true');
-  const transfer=document.createElement('div');
-  transfer.className='body-transfer';transfer.setAttribute('role','status');
-  transfer.textContent=LANG==='en'?'Earth → Moon':'Земля → Луна';
+  const attempt=new AbortController(), {signal}=attempt;
+  const transfer=document.createElement('dialog');
+  transfer.className='body-transfer';
+  const status=document.createElement('span'),cancel=document.createElement('button');
+  status.setAttribute('role','status');
+  status.textContent=LANG==='en'?'Earth → Moon':'Земля → Луна';
+  transfer.setAttribute('aria-label',status.textContent);
+  cancel.type='button';cancel.textContent=LANG==='en'?'Cancel':'Отменить';
+  transfer.append(status,cancel);
+  function finishTransfer(){
+    clearTimeout(timeout);
+    transfer.close();transfer.remove();
+    opener.removeAttribute('aria-busy');
+  }
+  function stopTransfer(failed){
+    if(signal.aborted || !transfer.isConnected) return;
+    attempt.abort();
+    finishTransfer();resumeEarth();
+    if(failed) toast(t('moon.failed'),4500);
+  }
+  cancel.onclick=()=>stopTransfer(false);
+  transfer.oncancel=event=>{event.preventDefault();stopTransfer(false);};
+  transfer.onkeydown=event=>{
+    if(event.key!=='Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    stopTransfer(false);
+  };
+  const timeout=setTimeout(()=>stopTransfer(true),15000);
   document.body.append(transfer);
   try{
-    const {openExplorer}=await import('./moon/explorer.js?atlas=3');
+    transfer.showModal();
+    const {openExplorer}=await import('./moon/explorer.js?atlas=5');
+    if(signal.aborted) return;
     const sky=$('#starfield');
-    await openExplorer({lang:LANG, opener, showModel:openLunarModel, sky,modelId,
+    await openExplorer({lang:LANG, opener, showModel:openLunarModel, sky,modelId,signal,
       route:typeof route==='string'?route:null,
       earthTextures:()=>GL3.man?.textures,
       onClose:()=>{ $('#app').prepend(sky); resumeEarth(); updateSpace();
@@ -3919,12 +4183,14 @@ async function enterMoon(route,modelId){
           document.querySelector('#app canvas')?.animate([{opacity:.35},{opacity:1}],
             {duration:420,easing:'ease-out'});
       }});
+    if(signal.aborted) return;
+    finishTransfer();
     sky.hidden=false; scheduleSpace(); loadGalaxy();
   }catch(error){
-    resumeEarth();
+    if(signal.aborted) return;
+    stopTransfer(true);
     console.warn('[rassvet] lunar explorer', error);
-    toast(t('moon.failed'),4500);
-  }finally{ transfer.remove();opener.removeAttribute('aria-busy'); }
+  }
 }
 function openLunarModel(item, opener){
   const model=item.model, en=LANG==='en';
@@ -4199,13 +4465,15 @@ function orbitTrend(norad){
 }
 /* ближайший пролёт над точкой наблюдения — одним предложением в фразе карточки (считает ensurePass для секции пролётов) */
 function quickPass(s){
-  if(!SKY.obs) return ''; const r=SKY.passCache.get(s.uid);
+  if(!SKY.obs) return ''; const r=cachedPass(s);
   if(!r || r.kind!=='passes' || !r.list.length) return '';
   const p=r.list[0]; if(S.time.sim>p.end) return '';
   return ' '+esc(t('quick.pass', fmtWhen(p.start), Math.round(p.max)))+(p.vis?', '+esc(t('quick.vis')):'')+'.';
 }
 function renderCardLive(){
   const i=S.selected; if(i<0) return; const s=sats[i]; const kv=$('#liveKv'); if(!kv) return;
+  const peak=$('#peakView');
+  if(peak && (+peak.dataset.time!==S.time.sim || peak.dataset.uid!==s.uid)) peak.remove();
   const oi=orbitInfo(s), date=new Date(S.time.sim);
   let h='', quick='';
   if(s.decayed){ h=`<dt>${esc(t('k.pos'))}</dt><dd>${esc(t('live.decayed'))}</dd>`; }
@@ -4856,6 +5124,7 @@ function initTips(){
 
 /* ================= Язык: статичные тексты и переключение ================= */
 function applyStatic(){
+  updateCloudControls();
   document.documentElement.lang=LANG;
   document.title=t('doc.title');
   document.querySelectorAll('[data-i18n]').forEach(el=>{ el.textContent=t(el.dataset.i18n); });
@@ -5090,7 +5359,7 @@ const RELIEF_FAR=9.0;                            // усиление свето�
 const NEAR_ZOOM=[4.6, 5.6];                      // плавный переход от текстур глобуса к ближним тайлам
 const DRAPE_ZOOM=5.6;                            // с этого зума линии и зоны «ложатся» на рельеф
 const GLOBE_MAX_ZOOM=10.5;                       // ≈ 200 км над поверхностью
-const GL3={ man:null, tex:null, gpu:null, pending:false, failed:false, cloudsLive:false, cloudLevels:[0.1,0.8], cloudBitmap:null, cloudPending:false, cloudLoaded:false };
+const GL3={ earlyGlobe, maxTextureSize, man:null, tex:null, gpu:null, pending:false, failed:false, cloudsLive:false, cloudLevels:[0.1,0.8], cloudBitmap:null, cloudPending:false, cloudLoaded:false };
 const EARTH_U={};                                // униформы текущего кадра: общие для дальнего и ближнего слоя
 
 function photoGlobe(){ return S.view==='globe' && !!GL3.tex; }
@@ -5125,10 +5394,10 @@ function isMobileGPU(){ return mqCoarse.matches || (navigator.deviceMemory>0 && 
 /* Облака загружаются отдельно. Детальные рельеф и ночь нужны только при крупном масштабе. */
 function globeTiers(){
   // Используем контекст карты. На слабом устройстве лишний WebGL-контекст может вытеснить рабочий.
-  const gl=deckgl?.device?.gl || deckgl?.getCanvas?.()?.getContext('webgl2');
-  const max=gl?.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
+  const gl=deckgl?.device?.gl;
+  const max=gl?.getParameter(gl.MAX_TEXTURE_SIZE) || GL3.maxTextureSize || 2048;
   const limited=slowGlobeNetwork();
-  const tiers=[{color:limited || max<2048 ? 1024 : 2048, relief:1024, night:1024}];
+  const tiers=[firstGlobeTier(max,limited)];
   if(limited || max<2048 || PERFQ.level>=2) return tiers;
   const color=max>=4096 ? 4096 : 2048;
   tiers.push({color, relief:2048, night:2048});
@@ -5160,19 +5429,41 @@ async function waitGlobeUpgrade(t){
       await new Promise(resolve=>document.addEventListener('visibilitychange',resolve,{once:true}));
     }else if(moonActive || S.view!=='globe' || (t.lazy && !needTex4096())){
       await new Promise(resolve=>setTimeout(resolve,750));
+    }else if((!ambient.active && startupLayers.phase<3) || POINTERS.size || zoomMotion || performance.now()-lastZoomAt<320){
+      // Не конкурировать с первой отрисовкой подписей и жестами за главный поток и видеопамять.
+      await new Promise(resolve=>setTimeout(resolve,160));
     }else return true;
   }
 }
-function fetchBitmap(url,signal){
-  return fetch(url,{signal}).then(r=>{ if(!r.ok) throw new Error(r.status+' '+url); return r.blob(); })
-    .then(b=>createImageBitmap(b,{colorSpaceConversion:'none', premultiplyAlpha:'none'}));
+function firstGlobeTier(max,limited){
+  return {color:limited || max<2048 ? 1024 : 2048, relief:1024, night:1024};
+}
+async function preloadGlobe(max){
+  try{
+    const man=await fetch('globe/globe.json',{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error('globe.json '+r.status); return r.json(); });
+    const files=new Map();
+    for(const [kind,width] of Object.entries(firstGlobeTier(max,slowGlobeNetwork()))){
+      const url='globe/'+man.textures[kind][width];
+      // Ошибка может прийти до запуска карты. Обрабатываем её сразу, показываем резервный вид в loadGlobeAssets.
+      files.set(url,fetch(url).then(response=>({response}),error=>({error})));
+    }
+    return {man,files};
+  }catch(error){ return {error}; }
+}
+async function fetchBitmap(url,signal,early){
+  const {response,error}=early ? await early : {response:await fetch(url,{signal})};
+  if(error) throw error;
+  if(!response.ok) throw new Error(response.status+' '+url);
+  return createImageBitmap(await response.blob(),{colorSpaceConversion:'none', premultiplyAlpha:'none'});
 }
 async function loadGlobeAssets(firstSurfaceReady){
   if(GL3.man || GL3.pending || GL3.failed) return; GL3.pending=true;
   try{
-    const man=await fetch('globe/globe.json',{cache:'no-cache'}).then(r=>{ if(!r.ok) throw new Error('globe.json '+r.status); return r.json(); });
-    GL3.man=man;
     const tiers=globeTiers();
+    const {man,files,error}=await (GL3.earlyGlobe || preloadGlobe(tiers[0].color));
+    GL3.earlyGlobe=null;
+    if(error) throw error;
+    GL3.man=man;
     for(let k=0;k<tiers.length;k++){
       const t=tiers[k], kinds=['color','relief','night'], prev=GL3.tex;
       if(k && !await waitGlobeUpgrade(t)) break;
@@ -5182,13 +5473,18 @@ async function loadGlobeAssets(firstSurfaceReady){
       const same=kind=>prev && prev.w[kind]===t[kind];
       const batch=await Promise.allSettled(kinds.map(async kind=>{
         if(same(kind)) return null;
-        return fetchBitmap('globe/'+man.textures[kind][t[kind]]);
+        const url='globe/'+man.textures[kind][t[kind]];
+        return fetchBitmap(url,undefined,!k && files.get(url));
       }));
+      if(!k) files.clear();
       const error=batch.find(r=>r.status==='rejected');
       if(error){
         for(const r of batch) r.value?.close();
         throw error.reason;
       }
+      // За время декодирования пользователь мог начать приближение.
+      if(k) while(POINTERS.size || zoomMotion || performance.now()-lastZoomAt<320)
+        await new Promise(resolve=>setTimeout(resolve,160));
       const onGpu=prev && GL3.gpu && GL3.gpu.id===prev.id;
       const bm=kinds.map((kind,i)=> same(kind) ? (onGpu ? null : prev[kind]) : batch[i].value);
       if(prev && !onGpu) kinds.forEach(kind=>{ if(!same(kind) && prev[kind] && prev[kind].close) prev[kind].close(); });   // прежний уровень так и не попал на видеокарту
@@ -5202,14 +5498,45 @@ async function loadGlobeAssets(firstSurfaceReady){
     }
   }catch(e){
     console.warn('Глобус: фототекстуры недоступны, остаётся прежний вид.', e);
-    if(!GL3.tex){ GL3.failed=true; loadEarthTextures(); firstSurfaceReady(); }
+    if(!GL3.tex){ GL3.failed=true; updateCloudControls(); loadEarthTextures(); firstSurfaceReady(); }
   }
   GL3.pending=false;
 }
 /* текстуры создаются один раз на видеокарте; ImageBitmap после загрузки освобождается */
+let cloudMode='soft';
+function cloudOpacity(){
+  if(!GL3.cloudLoaded) return 0;
+  const peaks=ambient.flight?.scene==='peaks' || ambient.flight?.scene==='andes';
+  const amount=ambient.active ? (cloudMode==='off'?0:cloudMode==='full'?1:(peaks?0.24:0.30)) : Number(S.clouds);
+  return amount*(1-Math.max(0,Math.min(1,(S.vs.zoom-3.6)/1.2)));
+}
+function updateCloudControls(){
+  const text=GL3.cloudLoaded ? (GL3.cloudsLive
+    ? t('cloud.daily')+new Date(GL3.cloudDate).toLocaleDateString(LOC(),{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'})
+    : t('cloud.base')) : t(GL3.cloudPending || (!GL3.man && !GL3.failed)?'cloud.wait':'cloud.none');
+  $('#ambientCloudSource').textContent=cloudMode==='off'?t('cloud.hidden'):text;
+  const label=$('#layerCloudSource');
+  label.hidden=!S.clouds;
+  label.textContent=S.clouds?text:'';
+}
+function initCloudControls(){
+  let saved;
+  try{ saved=localStorage.getItem('rassvet.ambientClouds'); }catch{}
+  for(const radio of document.querySelectorAll('#ambientClouds input')){
+    if(radio.value===saved){ cloudMode=saved; radio.checked=true; }
+    radio.onchange=()=>{
+      cloudMode=radio.value;
+      try{ localStorage.setItem('rassvet.ambientClouds',cloudMode); }catch{}
+      if(cloudMode!=='off' && GL3.tex) void loadGlobeClouds();
+      updateCloudControls();
+    };
+  }
+  updateCloudControls();
+}
 async function loadGlobeClouds(){
-  if(!GL3.man || GL3.cloudPending || GL3.cloudLoaded) return;
+  if(!GL3.man || GL3.cloudPending || GL3.cloudLoaded || (ambient.active && cloudMode==='off')) return;
   GL3.cloudPending=true;
+  updateCloudControls();
   const man=GL3.man, width=isMobileGPU() || slowGlobeNetwork() ? 1024 : 2048;
   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),5000);
   let live;
@@ -5217,21 +5544,29 @@ async function loadGlobeClouds(){
     if(!slowGlobeNetwork()){
       live=await fetch('clouds/latest.json',{cache:'reload',signal:ac.signal}).then(r=>r.ok?r.json():null).catch(()=>null);
       const file=live?.files?.[width];
-      if(typeof file==='string' && /^clouds-\d+\.\d{4}-\d{2}-\d{2}\.jpg$/.test(file)){
+      const date=typeof file==='string' && /^clouds-\d+\.(\d{4}-\d{2}-\d{2})\.jpg$/.exec(file)?.[1];
+      if(date && file==='clouds-'+width+'.'+date+'.jpg' && (!live.date || live.date===date) &&
+          Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0,10)===date){
         const bmp=await fetchBitmap('clouds/'+file,ac.signal).catch(()=>null);
-        if(bmp?.width===width && bmp.height===width/2)GL3.cloudBitmap=bmp;
+        if(bmp?.width===width && bmp.height===width/2){ GL3.cloudBitmap=bmp; GL3.cloudDate=date; }
         else bmp?.close();
       }
     }
     GL3.cloudsLive=!!GL3.cloudBitmap;
     if(!GL3.cloudBitmap){
       const backup=man.textures.clouds?.[width];
-      if(backup) GL3.cloudBitmap=await fetchBitmap('globe/'+backup).catch(()=>null);
+      if(backup){
+        const fallback=new AbortController(), limit=setTimeout(()=>fallback.abort(),5000);
+        try{ GL3.cloudBitmap=await fetchBitmap('globe/'+backup,fallback.signal).catch(()=>null); }
+        finally{ clearTimeout(limit); }
+      }
     }
-    GL3.cloudLevels=(GL3.cloudsLive ? live?.levels : man.cloudLevels) || [0.1,0.8];
+    const levels=GL3.cloudsLive ? live?.levels : man.cloudLevels;
+    GL3.cloudLevels=Array.isArray(levels) && levels.length===2 && levels.every(Number.isFinite) &&
+      levels[0]>=0 && levels[0]<levels[1] && levels[1]<=1 ? levels : [0.1,0.8];
     GL3.cloudLoaded=!!GL3.cloudBitmap;
     if(GL3.cloudLoaded) renderFoot();
-  }finally{ clearTimeout(timer);GL3.cloudPending=false; }
+  }finally{ clearTimeout(timer);GL3.cloudPending=false; updateCloudControls(); }
 }
 
 /* Clouds are optional. A neutral binding keeps the shader complete before their first load. */
@@ -5395,7 +5730,10 @@ vec3 earth_shade(vec3 albedo, vec3 P, vec3 N, float water, float lights, float g
     vec3 ground=albedo*(sunCol*diff*(1.0-0.6*shadow)+vec3(0.55,0.70,1.0)*sky);
     vec3 H=normalize(S+V); float nh=max(dot(up,H),0.0), F=0.02+0.98*pow(1.0-cosV,5.0);
     ground+=water*sunCol*(pow(nh,410.0)*0.72+pow(nh,48.0)*0.065)*(0.3+F)*horizon*(1.0-cloud)*(1.0-0.6*shadow);
-    vec3 cloudCol=sunCol*(clamp(mu*1.3+0.06,0.0,1.0)*horizon*0.95)+vec3(0.55,0.65,0.85)*sky;
+    // У верхнего края облаков свет задерживается чуть дольше, чем на поверхности.
+    float cloudLight=smoothstep(-0.15,0.025,mu);
+    vec3 cloudCol=sunCol*(clamp(mu*1.3+0.10,0.0,1.0)*cloudLight*0.93)+vec3(0.60,0.72,0.94)*sky;
+    cloudCol+=vec3(1.0,0.48,0.23)*0.13*cloudLight*(1.0-smoothstep(-0.04,0.20,mu));
     col=mix(ground,cloudCol,cloud);
     // ночная сторона: мягкий «лунный» свет со стороны камеры, отведённый от Солнца, — материки, океан, облака и рельеф
     // читаются, как на снимках с длинной выдержкой; nightAmb — ползунок «Яркость ночной стороны» (0 — по-настоящему тёмная)
@@ -5411,7 +5749,7 @@ vec3 earth_shade(vec3 albedo, vec3 P, vec3 N, float water, float lights, float g
     // сумерки: тёплая полоса сразу за терминатором и лиловая дальше в ночь, у края диска сильнее (длинный путь в воздухе)
     float u=(mu+0.015)/0.06, v=(mu+0.11)/0.07;
     float tw=exp(-u*u), tw2=exp(-v*v);
-    col+=(vec3(1.0,0.40,0.16)*tw*0.022+vec3(0.30,0.20,0.55)*tw2*0.05*earth.nightAmb)*(0.6+2.0*haze);
+    col+=(vec3(1.0,0.43,0.20)*tw*0.029+vec3(0.30,0.24,0.62)*tw2*0.065*earth.nightAmb)*(0.6+2.0*haze);
     float dark=1.0-smoothstep(-0.16,0.02,mu);
     col+=(vec3(1.0,0.60,0.26)*pow(lights,1.6)*earth.nightGain+vec3(1.0,0.46,0.14)*glow*0.9)*dark*(1.0-0.75*cloud);
     // Оптический путь сверх вертикального. У горизонта учитываем кривизну
@@ -5575,7 +5913,7 @@ function detailProps(device){
       e.ac.abort(); e.bmp?.close(); c.pending.delete(key);
     }
     const ready=!document.hidden && !moonActive && !POINTERS.size && now-viewMovedAt>450 &&
-      S.vs.zoom<NEAR_ZOOM[0] && !(ambient.flight && ambient.flight.ms<6000);
+      S.vs.zoom<NEAR_ZOOM[0] && !(ambient.flight && !ambient.paused && ambient.flight.ms<ambient.flight.duration);
     let uploaded=false;
     for(const {key,i,j} of tiles){
       let slot=c.slots.findIndex(o=>o.key===key);
@@ -6148,7 +6486,7 @@ function earthLayers(tm){
   Object.assign(EARTH_U, { sunDir:unitFromLngLat(ss.lon,ss.lat), lit:S.night?1:0, camPos:vp?vp.cameraPosition.slice(0,3):[0,0,4096],
     ...ambientAir(performance.now()), reliefK:RELIEF_FAR, nearGain:nc.gain, slopeMax:(m && m.slopeMax) || 1, nearBias:nc.bias,
     // облака ~10 км/пиксель: с масштаба 3,6 тают и к 4,8 исчезают — дальше они только размытые пятна; можно выключить в «Слоях»
-    cloudAmt: (S.clouds || ambient.active) && GL3.cloudLoaded ? (1-Math.max(0,Math.min(1,(S.vs.zoom-3.6)/1.2)))*(ambient.flight?.name==='peaks'?0.24:1) : 0,
+    cloudAmt: cloudOpacity(),
     sink: fade>0 ? 3200 : 0, nightGain:1.9, zoom:S.vs.zoom, exposure:1.12, nightAmb:nightAmb(), cloudLo:GL3.cloudLevels[0], cloudHi:GL3.cloudLevels[1] });
   // ближние тайлы готовы и закрывают экран — сферу глобуса под ними не рисуем: её шейдер считает каждый пиксель экрана
   const det=fade>0 && deckgl && deckgl.layerManager ? deckgl.layerManager.getLayers().find(l=>l.id==='near-terrain-tiles') : null;
@@ -6494,30 +6832,138 @@ const ambient={active:false, sats:false, paused:false, saved:null, quietTimer:0,
 function routeMenu(open,focus=false){
   const menu=$('#ambientRoutes'), button=$('#ambientRoute');
   menu.hidden=!open; button.setAttribute('aria-expanded',String(open));
-  if(focus) (open ? menu.querySelector('[aria-pressed=true]') : button).focus({preventScroll:true});
+  showAmbientControls();
+  if(focus){
+    const active=open ? menu.querySelector('button[data-route][aria-pressed=true]') : button;
+    active.focus({preventScroll:true});
+    if(open) active.scrollIntoView({block:'nearest'});
+  }
 }
-function setRoute(name){
-  const sun=subsolar(new Date(S.time.sim));
-  ambient.flight=name==='orbit'?null:{name,from:{...S.vs},sun,ms:0};
-  for(const b of document.querySelectorAll('#ambientRoutes button')) b.setAttribute('aria-pressed',String(b.dataset.route===name));
-  S.night=ambient.saved.night || name==='dawn' || name==='polar';
+const JOURNEY=['dawn','day','peaks','polar'];
+function ambientPosition(s,tm){
+  if(!s || !canPredictOrbit(s)) return null;
+  const date=new Date(tm), g=propagateGeo(s,date,satellite.gstime(date));
+  return g?.every(Number.isFinite) ? g : null;
+}
+function nextAmbientTarget(f,preferred){
+  const tm=ambient.pausedTime ?? S.time.sim;
+  if(preferred && ambientPosition(preferred,tm)) return preferred;
+  if(f.request!=null) return null;
+  // Перебираем включённые аппараты по кругу, не меняя фильтры и выбор в трекере.
+  const start=visList.indexOf(f.lastTarget)+1;
+  for(let k=0;k<visList.length;k++){
+    const s=sats[visList[(start+k)%visList.length]];
+    if(ambientPosition(s,tm)) return s;
+  }
+  return null;
+}
+function ambientCaption(f){
+  const panel=$('#ambientScene'), card=$('#ambientCard'), next=$('#ambientNext');
+  f.captionKey=ambientCaptionKey(f);
+  const automatic=f.name==='journey' || f.name==='observatory';
+  const aurora=f.scene==='polar' && photoGlobe() && !reduceMotion.matches && PERFQ.level<2;
+  panel.hidden=!automatic && !aurora;
+  if(panel.hidden) return;
+  if(!f.target && document.activeElement===card) next.focus({preventScroll:true});
+  card.hidden=!f.target;
+  next.hidden=!automatic;
+  const retry=f.status==='catalog.failed';
+  next.dataset.tip=t(retry?'catalog.retry':f.back?'route.return':'route.next');
+  next.setAttribute('aria-label',next.dataset.tip);
+  next.classList.toggle('return',!!f.back && !retry);
+  next.querySelector('path').setAttribute('d',retry?'M3 11a9 9 0 1 1 2 7M3 4v7h7':'M6 5l10 7-10 7zM18 5v14');
+  const title=f.target?.name || (f.status && f.status!=='route.badNorad' ? 'NORAD '+f.request : t('route.'+(f.missing?'observatory':f.scene)));
+  if($('#ambientTitle').textContent!==title) $('#ambientTitle').textContent=title;
+  const subtitle=f.point ? t('route.altitude',Math.round(f.point[2]).toLocaleString(LOC())) :
+    f.status ? t(f.status) : f.missing ? t('route.unavailable') : aurora ? t('route.aurora') : t('route.'+f.name);
+  $('#ambientSubtitle').textContent=subtitle;
+  panel.dataset.scene=f.scene;
+  panel.dataset.norad=f.target?.norad ?? '';
+}
+function ambientCaptionKey(f){
+  return [LANG,f.scene,f.target?.idx,Math.round(f.point?.[2]),photoGlobe(),reduceMotion.matches,PERFQ.level].join('/');
+}
+function beginScene(f,scene,immediate=false,preferred=null){
+  const sun=subsolar(new Date(ambient.pausedTime ?? S.time.sim));
+  if(scene==='peaks' && f.name==='journey'){
+    // В путешествии приближаем хребет, который лучше освещён.
+    const light=(lon,lat)=>Math.sin(lat*D2R)*Math.sin(sun.lat*D2R)+Math.cos(lat*D2R)*Math.cos(sun.lat*D2R)*Math.cos((lon-sun.lon)*D2R);
+    if(light(-70,-22)>light(84,29)) scene='andes';
+  }
+  f.target=scene==='satellite' ? nextAmbientTarget(f,preferred) : null;
+  f.missing=scene==='satellite' && !f.target;
+  if(f.missing && f.request!=null){
+    if(!/^\d{1,6}$/.test(f.request)) f.status='route.badNorad';
+    else if(preferred) f.status='route.unavailable';
+    else if(systems.some(x=>x.loadFailed)) f.status='catalog.failed';
+    else f.status=systems.some(x=>x.pendingSrc)?'catalog.loading':'route.notFound';
+  }
+  if(f.missing) scene='orbit';
+  if(f.target) f.lastTarget=f.target.idx;
+  Object.assign(f,{scene,from:{...S.vs},ms:0,sun,point:null,lon:null,captionKey:null,
+    duration:immediate || reduceMotion.matches || ambient.paused ? 0 : scene==='orbit'?5500:9000});
+}
+function advanceScene(f,manual=false){
+  if(f.status==='catalog.failed' && manual){ openObservatory(f.request,true); return; }
+  if(f.back){ chooseRoute(f.back); return; }
+  if(f.name==='journey'){
+    f.step=(f.step+1)%JOURNEY.length;
+    beginScene(f,JOURNEY[f.step]);
+  }else if(f.name==='observatory'){
+    beginScene(f,manual || f.scene==='orbit'?'satellite':'orbit');
+  }
+}
+function setRoute(name,targetIndex,immediate=true,request=null){
+  const previous=ambient.flight;
+  ambient.flight=null;
+  if(name!=='orbit' || (!immediate && previous && !ambient.paused && !reduceMotion.matches)){
+    const f=ambient.flight={name,step:0,request};
+    if(request!=null) f.back='orbit';
+    else if(targetIndex!=null) f.back=previous?.back || previous?.name || 'orbit';
+    const scene=name==='journey' ? JOURNEY[0] : name==='observatory' ? 'satellite' : name;
+    beginScene(f,scene,immediate,sats[targetIndex ?? (request==null?S.selected:-1)]);
+  }else $('#ambientScene').hidden=true;
+  for(const b of document.querySelectorAll('#ambientRoutes button[data-route]')) b.setAttribute('aria-pressed',String(b.dataset.route===name));
+  S.night=ambient.saved.night || name==='dawn' || name==='polar' || name==='journey';
+  ambientSpinLabel();
   ATMO.key='';
 }
 // Путь отсчитывается по времени движения камеры. Пауза не сдвигает точку на маршруте.
 function flightView(f){
-  const t=f.ms/1000, {from}=f;
-  const sun=subsolar(new Date(S.time.sim));
-  sun.lon=nearAngle(sun.lon,f.sun.lon);
-  f.sun=sun;
+  const tm=ambient.pausedTime ?? S.time.sim;
+  if(f.target){
+    f.point=ambientPosition(f.target,tm);
+    if(!f.point) beginScene(f,'satellite',false,f.request!=null?f.target:null);
+    if(f.target && !f.point) f.point=ambientPosition(f.target,tm);
+  }
+  const t=f.ms/1000, {from}=f, sun=subsolar(new Date(tm));
   let longitude,latitude,zoom,pitch,bearing;
-  if(f.name==='peaks'){
+  if(f.scene==='satellite'){
+    const [lon,lat,h]=f.point;
+    longitude=lon; latitude=Math.max(-78,Math.min(78,lat));
+    const altitude=dispAltKm(h);
+    zoom=orbitFitZoom(latitude,altitude)+Math.min(.94,900/altitude);
+    pitch=Math.max(0,1-altitude/1800)*(15+4*Math.sin(t/12));
+    bearing=8*Math.sin(t/20);
+  }else if(f.scene==='orbit'){
+    longitude=from.longitude+.65*t;
+    latitude=Math.min(38,Math.max(-38,from.latitude));
+    zoom=fitEarthZoom(latitude,true); pitch=bearing=0;
+  }else if(f.scene==='day'){
+    longitude=sun.lon-24+1.15*t; latitude=sun.lat+13*Math.sin(t/16);
+    zoom=fitEarthZoom(latitude,true)+.28*Math.sin(t/17); pitch=5; bearing=7;
+  }else if(f.scene==='andes'){
+    longitude=-69-3*Math.sin(t/16); latitude=-13-16*Math.sin(t/28);
+    zoom=4.05+.24*Math.sin(t/21); pitch=26; bearing=-15+8*Math.sin(t/20);
+  }else if(f.scene==='peaks'){
     const u=t/42;
     longitude=84+10*Math.sin(u); latitude=29+2.7*Math.sin(u+.18);
     zoom=4.18+.23*Math.sin(u*.75); pitch=24+7*Math.sin(u); bearing=-12+9*Math.sin(u*.63);
-  }else if(f.name==='polar'){
+  }else if(f.scene==='polar'){
     longitude=sun.lon+180+40*Math.sin(t/58);
-    latitude=(sun.lat>0?-1:1)*(54+6*Math.sin(t/40));
-    zoom=fitEarthZoom(latitude,true)+.52+.15*Math.sin(t/35);
+    // Полушарие выбирается при входе в сцену. В равноденствие камера остаётся на месте.
+    latitude=(f.sun.lat>0?-1:1)*(54+6*Math.sin(t/40));
+    zoom=fitEarthZoom(latitude,true)+.36+.10*Math.sin(t/35);
     pitch=9; bearing=12*Math.sin(t/48);
   }else{
     latitude=37*Math.sin(t/47);
@@ -6525,40 +6971,78 @@ function flightView(f){
     longitude=sun.lon-hour+10*Math.sin(t/30);
     zoom=fitEarthZoom(latitude,true)+.04+.12*Math.sin(t/52); pitch=4; bearing=-12;
   }
-  const u=Math.min(1,t/7), a=u*u*u*(10+u*(6*u-15));
+  const u=f.duration ? Math.min(1,f.ms/f.duration) : 1, a=u*u*u*(10+u*(6*u-15));
   const mix=(v,w)=>v+(w-v)*a;
-  // Сохранить направление перехода, даже если цель проходит через противоположный меридиан.
-  if(f.turn===undefined) f.turn=nearAngle(longitude,from.longitude)-longitude;
-  return clampVS({longitude:mix(from.longitude,longitude+f.turn),latitude:mix(from.latitude,latitude),
-    zoom:mix(Math.min(from.zoom,4.4),Math.min(4.45,zoom)),pitch:mix(from.pitch||0,pitch),bearing:mix(from.bearing||0,bearing)});
+  // Непрерывная долгота для подвижной цели. На длинных перелётах отдаляем камеру.
+  f.lon=nearAngle(longitude,f.lon ?? from.longitude);
+  const distance=Math.hypot(f.lon-from.longitude,latitude-from.latitude);
+  const pullback=Math.min(1,distance/100)*4*a*(1-a);
+  const z=mix(from.zoom,Math.min(4.45,zoom)), lat=mix(from.latitude,latitude);
+  return clampVS({longitude:mix(from.longitude,f.lon),latitude:lat,
+    zoom:z-pullback*Math.max(0,z-fitEarthZoom(lat,true)+.16),pitch:mix(from.pitch||0,pitch),
+    bearing:mix(from.bearing||0,nearAngle(bearing,from.bearing||0))});
 }
-function chooseRoute(name,direct=false){
+function applyFlight(f){
+  S.vs=flightView(f);
+  deckgl.setProps({viewState:S.vs}); updateAtmo();
+  if(f.name==='orbit' && f.ms>=f.duration){ ambient.flight=null; ambient.fitted=true; }
+}
+function chooseRoute(name,direct=false,targetIndex,request=null){
   routeMenu(false,!direct);
-  setRoute(name);
+  setRoute(name,targetIndex,direct || S.vs.zoom>=NEAR_ZOOM[0],request);
   viewMovedAt=performance.now();
   if(ambient.flight){
     ambient.fitted=false;
-    if(direct || reduceMotion.matches || ambient.paused) ambient.flight.ms=7000;
-    S.vs=flightView(ambient.flight);
-    deckgl.setProps({viewState:S.vs}); updateAtmo();
+    applyFlight(ambient.flight);
   }else fitAmbient();
   lastInteract=performance.now()-3000;
 }
+async function openObservatory(norad,retry=false){
+  if(!ambient.active) return;
+  const target=/^\d{1,6}$/.test(norad) ? satByNorad(+norad) : null;
+  chooseRoute('observatory',true,target?.idx,norad);
+  const f=ambient.flight;
+  if(f.status!=='catalog.loading' && f.status!=='catalog.failed') return;
+  f.status='catalog.loading';
+  ambientCaption(f);
+  // Смена маршрута, жест над глобусом и выход заменяют объект полёта.
+  const cancelled=()=>!ambient.active || ambient.flight!==f || !!location.hash;
+  await loadDeferredSystems(true,retry,()=>cancelled() || satByNorad(+norad));
+  if(cancelled()) return;
+  chooseRoute('observatory',true,satByNorad(+norad)?.idx,norad);
+}
 function drawAmbient(tm){
+  tm=ambient.pausedTime ?? tm;
   const layers=photoGlobe()?earthLayers(tm):[geoLayers()[0],nightLayer(tm,true)].filter(Boolean);
   if(ambient.sats){
     propagateAll(tm);
     layers.push(...satLayers(tm,true));
   }
+  const f=ambient.flight;
+  if(f && f.captionKey!==ambientCaptionKey(f)) ambientCaption(f);
+  if(f?.point){
+    const [lon,lat,h]=f.point;
+    const dot={data:[[lon,lat,dispAltKm(h)*1000]],getPosition:p=>p,radiusUnits:'pixels',billboard:true,
+      stroked:true,lineWidthUnits:'pixels',getLineWidth:1.6};
+    layers.push(new deck.ScatterplotLayer({...dot,id:'ambient-ring',getRadius:15,getFillColor:[255,189,111,44],getLineColor:[255,226,181,195],parameters:{depthWriteEnabled:false}}),
+      new deck.ScatterplotLayer({...dot,id:'ambient-target',getRadius:6,getFillColor:[255,183,91,255],getLineColor:[255,255,255,255],pickable:true}));
+  }
   deckgl.setProps({layers});
   drawAtmoGL();
 }
+function ambientSpinLabel(){
+  const b=$('#ambientSpin');
+  b.classList.toggle('paused',ambient.paused);
+  const onRoute=ambient.flight && ambient.flight.name!=='orbit';
+  b.dataset.tip=t((onRoute?'route.':'ambient.')+(ambient.paused?'play':'pause'));
+  b.dataset.caption=t(ambient.paused?'ambient.playLabel':'ambient.stopLabel');
+  b.setAttribute('aria-label',b.dataset.tip);
+}
 function setAmbientSpin(play){
   ambient.paused=!play;
-  const b=$('#ambientSpin');
-  b.classList.toggle('paused',!play);
-  b.dataset.tip=t(play?'ambient.pause':'ambient.play');
-  b.setAttribute('aria-label',b.dataset.tip);
+  ambient.pausedTime=play?null:S.time.sim;
+  showAmbientControls();
+  ambientSpinLabel();
   if(play) lastInteract=performance.now()-3000;
 }
 function showAmbientControls(){
@@ -6566,7 +7050,8 @@ function showAmbientControls(){
   const bar=$('#ambientBar');
   bar.classList.remove('quiet');
   clearTimeout(ambient.quietTimer);
-  ambient.quietTimer=setTimeout(()=>bar.classList.add('quiet'),4000);
+  if(!ambient.paused && $('#ambientRoutes').hidden)
+    ambient.quietTimer=setTimeout(()=>bar.classList.add('quiet'),5500);
 }
 function fitAmbient(){
   if(ambient.flight) setRoute('orbit');
@@ -6593,6 +7078,7 @@ function leaveAmbient(){
   if(!ambient.active) return;
   setRoute('orbit'); routeMenu(false);
   ambient.active=false;
+  if(S.clouds && GL3.tex) void loadGlobeClouds();
   if(document.fullscreenElement===$('#app')) document.exitFullscreen().catch(()=>{});
   clearTimeout(ambient.quietTimer);
   $('#app').classList.remove('ambient');
@@ -6602,9 +7088,17 @@ function leaveAmbient(){
   deckgl.setProps({viewState:S.vs});
   geoCache=null; labelsDirty=true; lastInteract=viewMovedAt=performance.now();
   updateAtmo(); updateNav(); updateClock();
-  $(mqSinglePanel.matches?'#btnMore':'#btnAmbient').focus({preventScroll:true});
+  $('#btnAmbient').focus({preventScroll:true});
 }
 function initAmbient(){
+  const hide=$('#ambientAutoHide');
+  try{ hide.checked=localStorage.getItem('rassvet.autoHide')==='1'; }catch{}
+  $('#app').classList.toggle('hide-controls',hide.checked);
+  hide.onchange=()=>{
+    $('#app').classList.toggle('hide-controls',hide.checked);
+    try{ localStorage.setItem('rassvet.autoHide',hide.checked?'1':'0'); }catch{}
+    showAmbientControls();
+  };
   const full=$('#ambientFull');
   full.hidden=!document.fullscreenEnabled || !$('#app').requestFullscreen;
   full.onclick=async()=>{
@@ -6624,11 +7118,31 @@ function initAmbient(){
     const button=e.target.closest('button[data-route]');
     if(button) chooseRoute(button.dataset.route);
   };
+  $('#ambientRoutes').onkeydown=e=>{
+    if(!e.target.matches('button[data-route]')) return;
+    const buttons=Array.from(e.currentTarget.querySelectorAll('button[data-route]'));
+    const i=buttons.indexOf(e.target), n=buttons.length;
+    const index={ArrowUp:(i+n-1)%n,ArrowDown:(i+1)%n,Home:0,End:n-1}[e.key];
+    if(index==null) return;
+    e.preventDefault(); e.stopPropagation();
+    buttons[index].focus();
+  };
+  $('#ambientNext').onclick=()=>{
+    const f=ambient.flight;
+    if(!f) return;
+    advanceScene(f,true);
+    if(ambient.flight===f) applyFlight(f);
+    lastInteract=performance.now()-3000;
+  };
+  $('#ambientCard').onclick=()=>{
+    const s=ambient.flight?.target;
+    if(s){ leaveAmbient(); goToSat(s); }
+  };
   document.addEventListener('pointerdown',e=>{
     if(ambient.active && !$('#ambientRoutes').hidden && !e.target.closest('#ambientRoutes,#ambientRoute')) routeMenu(false);
   },true);
   $('#ambientExit').onclick=leaveAmbient;
-  $('#ambientFit').onclick=fitAmbient;
+  $('#ambientFit').onclick=()=>ambient.flight ? chooseRoute('orbit') : fitAmbient();
   $('#ambientSpin').onclick=()=>{
     if(ambient.paused && S.vs.zoom>=NEAR_ZOOM[0]) fitAmbient();
     setAmbientSpin(ambient.paused);
@@ -6649,9 +7163,16 @@ function initAmbient(){
   },true);
   window.addEventListener('pointermove',showAmbientControls,{passive:true});
   window.addEventListener('pointerdown',showAmbientControls,{passive:true});
+  window.addEventListener('pagehide',()=>{
+    if(ambient.flight?.status==='catalog.loading') setRoute('orbit');
+  });
+  window.addEventListener('online',()=>{
+    if(ambient.flight?.status==='catalog.failed') openObservatory(ambient.flight.request,true);
+  });
   window.addEventListener('resize',()=>{
     scheduleSpace();
     if(ambient.active && ambient.fitted) fitAmbient();
+    else if(ambient.active && ambient.flight && ambient.paused) applyFlight(ambient.flight);
   });
   reduceMotion.addEventListener?.('change',()=>{
     if(ambient.active && reduceMotion.matches) setAmbientSpin(false);
@@ -6665,9 +7186,11 @@ function autoRotateOn(now){
 function autoRotate(now, dt){
   if(!autoRotateOn(now)) return;
   if(ambient.active && ambient.flight){
-    ambient.flight.ms+=Math.min(dt,100);
-    S.vs=flightView(ambient.flight);
-    deckgl.setProps({viewState:S.vs}); updateAtmo();
+    const f=ambient.flight;
+    f.ms+=Math.min(dt,100);
+    if((f.name==='journey' && f.ms>=42000) ||
+       (f.name==='observatory' && !f.status && f.ms>=(f.scene==='orbit'?14000:34000))) advanceScene(f);
+    if(ambient.flight===f) applyFlight(f);
     return;
   }
   let lon=S.vs.longitude+Math.min(dt,100)*(ambient.active?0.00065:0.0012); lon=((lon+540)%360)-180;
@@ -6930,29 +7453,35 @@ function openSky(v){
   if(v) revealDetailPanel();
   SKY.open=v; $('#sky').hidden=!v; $('#btnSky').setAttribute('aria-pressed',String(v));
   $('#app').classList.toggle('sky-open', v);
-  if(v){ if(S.selected>=0) select(-1); if(!$('#news').hidden) openNews(false); $('#tools').classList.remove('open'); renderSky(); if(SKY.obs && !SKY.passes) computeRassvetPasses(); if(SKY.obs && (!SKY.cover || SKY.cover.el!==S.elev)) computeCover(); }   // точка сохранена с прошлого визита — пролёты ещё не считались
+  if(v){ if(S.selected>=0) select(-1); if(!$('#news').hidden) openNews(false); $('#tools').classList.remove('open'); renderSky(); }
   else if(SKY.picking){ SKY.picking=false; $('#app').classList.remove('picking'); }
+}
+function resetForecasts(){
+  SKY.passCache.clear(); SKY.passTok++; SKY.covTok++; SKY.cmpTok++;
+  SKY.passes=SKY.passWindow=SKY.cover=SKY.cmp=null; SKY.covBusy=false;
+  clearTimeout(SKY.covT);
 }
 function setObserver(lat, lon, name){
   SKY.obs={lat:+lat.toFixed(2), lon:+lon.toFixed(2)}; if(name) SKY.obs.name=String(name).slice(0,80);
-  SKY.cmp=null; SKY.cmpTok++; SKY.picking=false; $('#app').classList.remove('picking');
+  resetForecasts(); SKY.picking=false; $('#app').classList.remove('picking');
   try{ localStorage.setItem('rassvet.obs', JSON.stringify(SKY.obs)); }catch(e){}
-  SKY.passCache.clear(); SKY.passes=null; SKY.cover=null; renderSky(); computeRassvetPasses(); computeCover();
+  renderSky();
 }
 function renderSky(){
   const el=$('#sky'); if(!SKY.open) return;
-  let h=`<header><h2>${esc(t('sky.h'))}</h2><button type="button" class="tbtn skyred" id="skyRed" aria-pressed="${RED}" title="${esc(t('tip.red'))}"><i></i>${esc(t('sky.red'))}</button><button class="close" id="skyClose" aria-label="${esc(t('sky.close'))}">×</button></header><section>`;
+  let h=`<header><h2 id="skyHeading">${esc(t('sky.h'))}</h2><button type="button" class="tbtn skyred" id="skyRed" aria-pressed="${RED}" title="${esc(t('tip.red'))}"><i></i>${esc(t('sky.red'))}</button><button class="close" id="skyClose" aria-label="${esc(t('sky.close'))}">×</button></header><section>`;
   if(!SKY.obs){
     h+=`<p class="lead">${esc(t('sky.intro'))}</p><div class="acts"><button class="btn-primary" id="skyLocate">${esc(t('sky.locate'))}</button><button class="tbtn" id="skyPick" aria-pressed="${SKY.picking}">${esc(t(SKY.picking?'sky.picking':'sky.pick'))}</button></div><p class="note" id="skyMsg"></p>
       <div class="skycity"><label for="skyCity">${esc(t('sky.or'))}</label><input id="skyCity" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(t('sky.cityPh'))}"><ul class="skycres" id="skyCityRes"></ul></div>`;
   } else {
     h+=`<p class="where">${esc(SKY.obs.name ? t('sky.whereName', SKY.obs.name) : t('sky.where', SKY.obs.lat.toFixed(2)+'°', SKY.obs.lon.toFixed(2)+'°'))} · <button class="link" id="skyChange">${esc(t('sky.change'))}</button></p>
       <div class="skychart" id="skyChart"></div><p class="note skycn" id="skyChartNote"></p>
-      <div class="cover" id="skyCover"></div><div class="cover" id="skyCmp"></div>
-      <h4 id="skyNowH"></h4><ul class="skylist" id="skyNow"></ul><h4>${esc(t('sky.passesH'))}</h4><ul class="skylist" id="skyPasses"></ul>`;
+      <button type="button" class="tbtn" id="skyPeak" hidden></button>
+      <h4 id="skyNowH"></h4><ul class="skylist" id="skyNow"></ul><h4>${esc(t('sky.passesH'))}</h4><p class="note" role="status" id="skyPassStatus"></p><ul class="skylist" id="skyPasses"></ul>
+      <div class="cover" id="skyCover"></div><div class="cover" id="skyCmp"></div>`;
   }
   el.innerHTML=h+'</section>';
-  $('#skyClose').onclick=()=>openSky(false);
+  $('#skyClose').onclick=()=>{ openSky(false); $('#btnSky').focus({preventScroll:true}); };
   $('#skyRed').onclick=()=>setRed(!RED);
   if(!SKY.obs){ $('#skyLocate').onclick=locate; $('#skyPick').onclick=()=>{ SKY.picking=!SKY.picking; $('#app').classList.toggle('picking',SKY.picking); renderSky(); };
     const ci=$('#skyCity'), cr=$('#skyCityRes');
@@ -6963,7 +7492,7 @@ function renderSky(){
         : (norm(q).length>=3 ? `<li class="none">${esc(t('sky.cityNone'))}</li>` : '');
       cr.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>goPlace(res[+b.dataset.k])); };
     ci.onkeydown=e=>{ if(e.key==='Enter'){ const b=cr.querySelector('button[data-k]'); if(b){ e.preventDefault(); b.click(); } } }; }
-  else { $('#skyChange').onclick=()=>{ SKY.obs=null; SKY.cover=null; try{ localStorage.removeItem('rassvet.obs'); }catch(e){} renderSky(); if(S.selected>=0) renderCardLive(); }; renderSkyNow(); renderPasses(); renderCover(); renderCompare(); }
+  else { $('#skyChange').onclick=()=>{ SKY.obs=null; resetForecasts(); try{ localStorage.removeItem('rassvet.obs'); }catch(e){} renderSky(); if(S.selected>=0) renderCardLive(); }; renderSkyNow(); renderPasses(); renderCover(); renderCompare(); }
 }
 function locate(){
   const fail=()=>{ const m=$('#skyMsg'); if(m) m.textContent=t('sky.denied'); };
@@ -6972,53 +7501,181 @@ function locate(){
 }
 function renderSkyNow(){
   const ul=$('#skyNow'); if(!ul || !SKY.obs) return;
+  if(!SKY.passWindow || forecastExpired(SKY.passWindow) || SKY.passes?.[0]?.p.end<S.time.sim) computeRassvetPasses();
+  if(!SKY.covBusy && (!SKY.cover || forecastExpired(SKY.cover) || SKY.cover.el!==S.elev)) computeCover();
+  let evaluated=0,total=0;
   const gd=obsGd(), T=S.time.sim, date=new Date(T), dark=sunElevAt(SKY.obs.lat,SKY.obs.lon,subsolar(date))<-6, list=[];
   for(const i of visList){
-    if(!valid[i]) continue; const ang=footprintAngle(pos[i*3+2],10); if(!(ang>0)) continue;
+    if(sats[i].decayed) continue;
+    total++;
+    if(!valid[i] || !sats[i].elem) continue;
+    evaluated++;
+    const ang=footprintAngle(pos[i*3+2],10); if(!(ang>0)) continue;
     if(angDist(pos[i*3],pos[i*3+1],SKY.obs.lon,SKY.obs.lat) > ang*R2D) continue;
     const la=lookAt(sats[i],T,gd); if(!la || la.el<10) continue;
     list.push({i, el:la.el, az:la.az, vis: dark && sunlit(la.pos,date)});
   }
   list.sort((a,b)=>b.el-a.el);
   renderSkyChart(list);
-  const cn=$('#covNow'), rs=rassvetSys(); if(cn && rs){ let n=0;   // как у графика: все аппараты «Рассвета», порог — мин. высота
-    for(const x of rs.sats){ if(!canPredictOrbit(x)) continue; const la=lookAt(x,T,gd); if(la && la.el>=S.elev) n++; } cn.textContent=nf(n); }
-  if(SKY.cover && Math.abs(T-SKY.cover.t0)>30*60000 && !SKY.covBusy) computeCover();   // время ушло на полчаса — сутки вперёд пересчитываются от нового момента
-  $('#skyNowH').textContent = list.length ? t('sky.nowH', list.length) : '';
-  ul.innerHTML = list.length ? list.slice(0,12).map(o=>{ const s=sats[o.i]; return `<li><button data-i="${o.i}"><i style="background:${rgbCss(colorOf(s))}"></i><span class="nm">${esc(s.name)}<small>${esc(L(s.sys.cfg.name))}</small></span><span class="v num">${Math.round(o.el)}° ${esc(compass(o.az))}</span>${o.vis?`<span class="eye" title="${esc(t('sky.visTip'))}">${ICON_EYE}</span>`:''}</button></li>`; }).join('')
+  const cn=$('#covNow'), c=SKY.cover;
+  if(c && cn){
+    let n=0, ok=true;
+    for(const x of c.included){
+      const la=lookAt(x,T,gd); if(!la || !Number.isFinite(la.el)){ ok=false; break; }
+      if(la.el>=c.el) n++;
+    }
+    cn.textContent=ok?nf(n):'—';
+  }
+  if(ul.contains(document.activeElement)) return;
+  const counts=t('sky.used',nf(evaluated),nf(total));
+  $('#skyNowH').textContent=[list.length?t('sky.nowH',list.length):'',counts].filter(Boolean).join(' · ');
+  ul.innerHTML = list.length ? list.slice(0,12).map(o=>{ const s=sats[o.i]; return `<li><button data-i="${o.i}"><i style="background:${rgbCss(colorOf(s))}"></i><span class="nm">${esc(s.name)}<small>${esc(L(s.sys.cfg.name))}</small></span><span class="v num">${Math.round(o.el)}° ${esc(compass(o.az))}</span>${o.vis?`<span class="eye" role="img" aria-label="${esc(t('sky.condition'))}" title="${esc(t('sky.condition'))}">${ICON_EYE}</span>`:''}</button></li>`; }).join('')
       + (list.length>12?`<li class="more">${esc(t('sky.more',list.length-12))}</li>`:'')
-    : `<li class="none">${esc(t('sky.nowNone'))}</li>`;
+    : `<li class="none">${esc(t(evaluated?'sky.nowNone':'pass.missing'))}</li>`;
   ul.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{ openSky(false); select(+b.dataset.i,true); });
 }
 function canPredictOrbit(s){
   return !s.decayed && !!s.elem && Number.isFinite(s.epochMs) && ageDays(s.epochMs)<=STALE_DAYS && ageDays(s.epochMs)>=-2 && !!satrecOf(s);
 }
-function findPasses(s, t0, gd, maxN){
-  if(!canPredictOrbit(s)) return {kind:'stale'};
-  const sr=satrecOf(s); if(!sr) return {kind:'none'};
-  if(2*Math.PI/sr.no>600){ const la=lookAt(s,t0,gd); return la && la.el>0 ? {kind:'always', el:la.el, az:la.az} : {kind:'never'}; }
-  const out=[]; let cur=null;
-  const tEnd=Math.min(t0+DAY, Date.now()+SPAN-120000);   // к пролёту за пределом ±3 суток перемотать нельзя
-  for(let ms=t0; ms<=tEnd; ms+=30000){
-    const la=lookAt(s,ms,gd); if(!la) continue;
-    if(la.el>=10){ if(!cur) cur={start:ms, az0:la.az, max:la.el, tMax:ms, pMax:la.pos}; if(la.el>cur.max){ cur.max=la.el; cur.tMax=ms; cur.pMax=la.pos; } cur.az1=la.az; cur.end=ms; }
-    else if(cur){ if(cur.max>=15) out.push(cur); cur=null; if(out.length>=maxN) break; }   // низкие пролёты у горизонта не показываем
+function forecastWindow(t0){
+  const sampledAt=Date.now();
+  return {t0,sampledAt,tEnd:Math.max(t0,Math.min(t0+DAY,sampledAt+SPAN))};
+}
+function forecastExpired(f){
+  const dt=S.time.sim-f.t0, rate=S.time.rateIdx==null?1:RATES[S.time.rateIdx];
+  // Ручной скачок вперёд даже на минуту отличается от хода часов при воспроизведении.
+  const jumped=dt>(Date.now()-f.sampledAt)*rate+2000;
+  return f.obs!==SKY.obs || dt<0 || jumped || dt>=COVER_STEP || (dt>0 && S.time.playing===false)
+    || (f.tEnd>f.t0 && dt>0 && S.time.sim>=f.tEnd)
+    || (f.tEnd-f.t0<DAY && Date.now()+SPAN-f.tEnd>=COVER_STEP);
+}
+function forecastLabel(f){
+  const fmt=ms=>new Date(ms).toLocaleString(LOC(),{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
+  return t('sky.interval',fmt(f.t0),fmt(f.tEnd));
+}
+function findPasses(s,t0,gd,maxN,window=forecastWindow(t0)){
+  if(!canPredictOrbit(s)) return {kind:'stale',...window};
+  if(window.tEnd-t0<30000) return {kind:'edge',...window};
+  // При воспроизведении время дробное. Поиск по целым миллисекундам всегда
+  // сужает интервал, а исходные границы нужны для проверки актуальности кэша.
+  t0=Math.ceil(t0);
+  const tEnd=Math.floor(window.tEnd);
+  const missing={kind:'missing',...window};
+  function sample(ms){
+    const la=lookAt(s,ms,gd);
+    return la && Number.isFinite(la.el) && Number.isFinite(la.az) ? {ms,el:la.el,az:la.az,pos:la.pos} : null;
   }
-  if(cur && cur.max>=15) out.push(cur);
-  for(const p of out){ const d=new Date(p.tMax); p.vis = sunlit(p.pMax,d) && sunElevAt(SKY.obs.lat,SKY.obs.lon,subsolar(d))<-6; }
-  return {kind:'passes', list:out};
+  // Поиск по реальным положениям, включая края окна. У зенита парабола даёт большую ошибку.
+  function extremum(lo,hi,best,sign){
+    while(hi-lo>3){
+      const step=Math.floor((hi-lo)/3), a=sample(lo+step), b=sample(hi-step);
+      if(!a || !b) return null;
+      if(sign*(a.el-best.el)>0) best=a;
+      if(sign*(b.el-best.el)>0) best=b;
+      if(sign*(a.el-b.el)<0) lo=a.ms; else hi=b.ms;
+    }
+    for(let ms=lo+1;ms<hi;ms++){
+      const x=sample(ms);
+      if(!x) return null;
+      if(sign*(x.el-best.el)>0) best=x;
+    }
+    return best;
+  }
+  // Из двух соседних миллисекунд выбираем ту, где высота ещё не ниже 10°.
+  function crossing(inside,outside){
+    while(Math.abs(inside.ms-outside.ms)>1){
+      const x=sample(inside.ms+Math.trunc((outside.ms-inside.ms)/2));
+      if(!x) return null;
+      if(x.el>=10) inside=x; else outside=x;
+    }
+    return inside;
+  }
+  // Сетка привязана к UTC. Уточняем вершины до фильтра 15° и впадины,
+  // чтобы краткий уход ниже 10° не превратил два пролёта в непрерывный.
+  const step=30000, points=[];
+  let prev=null, mid=sample(t0);
+  if(!mid) return missing;
+  points.push(mid);
+  for(let ms=(Math.floor(t0/step)+1)*step;;ms+=step){
+    const next=mid.ms===tEnd ? null : sample(Math.min(ms,tEnd));
+    if(!next && mid.ms!==tEnd) return missing;
+    const left=prev||mid, right=next||mid;
+    const high=mid.el>=left.el && mid.el>=right.el, low=mid.el<=left.el && mid.el<=right.el;
+    if(!(high && low && prev && next)){
+      if(high && mid.el>=0){
+        const x=extremum(left.ms,right.ms,mid,1);
+        if(!x) return missing;
+        points.push(x);
+      }
+      if(low){
+        const x=mid.el<10 ? mid : extremum(left.ms,right.ms,mid,-1);
+        if(!x) return missing;
+        points.push(x);
+      }
+    }
+    if(!next) break;
+    if((mid.el>=10)!==(next.el>=10)) points.push(mid,next);
+    prev=mid; mid=next;
+  }
+  points.push(mid);
+  points.sort((a,b)=>a.ms-b.ms);
+  const out=[];
+  let first=-1, peak=null;
+  for(let i=0;i<points.length;i++){
+    const x=points[i], next=points[i+1];
+    if(x.el<10) continue;
+    if(first<0) first=i;
+    if(!peak || x.el>peak.el) peak=x;
+    if(next && next.el>=10) continue;
+    const clippedStart=first===0, clippedEnd=!next;
+    if((clippedStart && clippedEnd) || (peak.el>=15 && out.length<maxN)){
+      const a=clippedStart ? points[first] : crossing(points[first],points[first-1]);
+      const b=clippedEnd ? x : crossing(x,next);
+      if(!a || !b) return missing;
+      const d=new Date(peak.ms);
+      const p={start:a.ms,end:b.ms,az0:a.az,az1:b.az,max:peak.el,tMax:peak.ms,azMax:peak.az,pMax:peak.pos,
+        clippedStart,clippedEnd,clipped:clippedStart||clippedEnd,windowStart:t0,windowEnd:tEnd,
+        vis:sunlit(peak.pos,d) && sunElevAt(gd.latitude*R2D,gd.longitude*R2D,subsolar(d))<-6};
+      if(clippedStart && clippedEnd) return {kind:'continuous',...window,max:p.max,tMax:p.tMax,azMax:p.azMax,interval:p};
+      out.push(p);
+    }
+    first=-1; peak=null;
+  }
+  return {kind:'passes',list:out,...window};
+}
+function cachedPass(s){
+  const r=SKY.passCache.get(s.uid);
+  if(!r || r.elem!==s.elem || forecastExpired(r) || r.list?.[0]?.end<S.time.sim) return null;
+  if(!r.pending && (r.kind!=='stale')!==canPredictOrbit(s)) return null;
+  return r;
 }
 function ensurePass(s){
-  if(!SKY.obs || SKY.passCache.has(s.uid)) return;
-  SKY.passCache.set(s.uid,{pending:true});
-  setTimeout(()=>{ if(!SKY.obs) return; SKY.passCache.set(s.uid, findPasses(s, S.time.sim, obsGd(), 3)); if(S.selected===s.idx) renderCardLive(); }, 30);
+  if(!SKY.obs || cachedPass(s)) return;
+  const request={pending:true,obs:SKY.obs,elem:s.elem,...forecastWindow(S.time.sim)};
+  SKY.passCache.set(s.uid,request);
+  setTimeout(()=>{
+    if(!SKY.obs || SKY.passCache.get(s.uid)!==request) return;
+    const result=findPasses(s,S.time.sim,obsGd(),3);
+    SKY.passCache.set(s.uid,{...result,obs:SKY.obs,elem:s.elem});
+    if(S.selected===s.idx) renderCardLive();
+  },30);
 }
 /* кнопки пролёта: перемотать к нему, файл для календаря, напоминание; items[k] = {s, p} */
-function passBtnsHTML(k, s, p){ return `<button class="pa" data-go="${k}" title="${esc(t('pass.go'))}" aria-label="${esc(t('pass.go'))}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.6 5.3v5.4L10.8 8z" fill="currentColor"/></svg></button>`
-      +`<button type="button" class="pa" data-ics="${k}" title="${esc(t('pass.ics'))}" aria-label="${esc(t('pass.ics'))}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.6v2.8M10.5 1.6v2.8" stroke="currentColor" stroke-width="1.4"/></svg></button>`
+function passWhen(p){
+  if(p.clippedStart) return t(p.clippedEnd?'pass.throughout':'pass.portion');
+  return fmtWhen(p.start);
+}
+function passBtnsHTML(k, s, p){
+  const go=`<button class="pa" data-go="${k}" title="${esc(t('pass.go'))}" aria-label="${esc(t('pass.go'))}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.6 5.3v5.4L10.8 8z" fill="currentColor"/></svg></button>`;
+  if(p.clipped) return go;
+  return go+`<button type="button" class="pa" data-ics="${k}" title="${esc(t('pass.ics'))}" aria-label="${esc(t('pass.ics'))}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.6v2.8M10.5 1.6v2.8" stroke="currentColor" stroke-width="1.4"/></svg></button>`
       +`<button type="button" class="pa" data-rem="${k}" title="${esc(t('pass.remind'))}" aria-label="${esc(t('pass.remind'))}" aria-pressed="${REMIND.has(remKey(s,p))}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.2a1.7 1.7 0 0 0 1.7-1.6H6.3A1.7 1.7 0 0 0 8 14.2zM3.2 11.6h9.6l-1.2-1.7V7a3.6 3.6 0 0 0-7.2 0v2.9z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>`
       +`<button type="button" class="pa" data-img="${k}" title="${esc(t('pass.img'))}" aria-label="${esc(t('pass.img'))}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.4 12l3.6-3.8 2.6 2.6 1.8-1.8 3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="10.8" cy="5.9" r="1.2" fill="currentColor"/></svg></button>`; }
 function bindPassBtns(root, items, onRemind){
+  root.querySelectorAll('.pa').forEach(b=>{
+    const item=items[+(b.dataset.go??b.dataset.ics??b.dataset.rem??b.dataset.img)];
+    if(item) b.setAttribute('aria-label',b.title+' · '+item.s.name+' · '+passWhen(item.p));
+  });
   root.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>passImage(items[+b.dataset.img]));
   root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const x=items[+b.dataset.go]; goPass(x.s,x.p); });
   root.querySelectorAll('[data-ics]').forEach(b=>b.onclick=()=>downloadIcs([items[+b.dataset.ics]]));
@@ -7029,49 +7686,74 @@ function renderPassSec(s){
   const el=$('#passSec'); if(!el) return;
   const set=(k,html,bind)=>{ if(el.dataset.k===k) return; el.dataset.k=k; el.innerHTML=`<h4>${esc(t('h.passes'))}</h4>`+html; if(bind) bind(); };
   if(!SKY.obs){ set('noobs|'+LANG, `<p class="note">${esc(t('pass.noObs'))} <button type="button" class="link" id="passObs">${esc(t('pass.setObs'))}</button></p>`, ()=>{ $('#passObs').onclick=()=>openSky(true); }); return; }
-  let r=SKY.passCache.get(s.uid);
-  if(r && r.kind==='passes' && r.list.length && S.time.sim>r.list[0].end){ SKY.passCache.delete(s.uid); r=null; }
+  const r=cachedPass(s);
   if(!r || r.pending){ ensurePass(s); set('calc|'+LANG, `<p class="note">${esc(t('pass.calc'))}</p>`); return; }
-  if(r.kind!=='passes' || !r.list.length){ set(s.uid+'|'+r.kind+'|'+LANG, `<p class="note">${passText(s)}</p>`); return; }
+  const note=`<p class="note">${esc(forecastLabel(r))}</p>`;
+  if(r.kind!=='passes' || !r.list.length){ set(s.uid+'|'+r.t0+'|'+r.kind+'|'+LANG, note+`<p class="note">${passText(s)}</p>`); return; }
   const items=r.list.map(p=>({s,p}));
-  set(s.uid+'|'+r.list.map(p=>p.start).join(',')+'|'+items.map(x=>REMIND.has(remKey(s,x.p))?1:0).join('')+'|'+LANG,
-    `<div class="skychart mini">${skyChartSVG({arcs:[{pts:passArc(s,r.list[0]), c:rgbCss(colorOf(s)), label:fmtClock(r.list[0].start)}]})}</div>`
-    +`<ul class="plist">${items.map(({p},k)=>`<li><span>${esc(t('pass.fmt', fmtWhen(p.start), Math.round(p.max), compass(p.az0), compass(p.az1)))}${p.vis?` <span class="tag vis" title="${esc(t('sky.visTip'))}">${esc(t('sky.visible'))}</span>`:''}</span>`
-      +passBtnsHTML(k,s,p)+`</li>`).join('')}</ul>`,
+  set(s.uid+'|'+r.t0+'|'+r.list.map(p=>p.start).join(',')+'|'+items.map(x=>REMIND.has(remKey(s,x.p))?1:0).join('')+'|'+LANG,
+    note+`<div class="skychart mini">${skyChartSVG({arcs:[{pts:passArc(s,r.list[0]), c:rgbCss(colorOf(s)), label:fmtClock(r.list[0].start)}]})}</div>`
+    +`<ul class="plist">${items.map(({p},k)=>`<li><span>${esc(t('pass.fmt', passWhen(p), Math.round(p.max), compass(p.az0), compass(p.az1)))}${p.vis?` <span class="tag vis" title="${esc(t('sky.visTip'))}">${esc(t('sky.visible'))}</span>`:''}</span>`
+      +passBtnsHTML(k,s,p)+`</li>`).join('')}</ul>`+(r.list.some(p=>p.clipped)?`<p class="note">${esc(t('pass.clipped'))}</p>`:''),
     ()=>bindPassBtns(el, items, ()=>{ el.dataset.k=''; }));
 }
 function passText(s){
-  let r=SKY.passCache.get(s.uid);
-  if(r && r.kind==='passes' && r.list.length && S.time.sim>r.list[0].end){ SKY.passCache.delete(s.uid); r=null; }
+  const r=cachedPass(s);
   if(!r || r.pending){ ensurePass(s); return esc(t('pass.calc')); }
   if(r.kind==='stale') return esc(t('pass.stale'));
-  if(r.kind==='always') return esc(t('pass.always', Math.round(r.el), compass(r.az)));
-  if(r.kind==='never') return esc(t('pass.never'));
+  if(r.kind==='continuous') return esc(t('pass.continuous',Math.round(r.max)));
+  if(r.kind==='missing' || r.kind==='edge') return esc(t('pass.'+r.kind));
   if(r.kind!=='passes' || !r.list.length) return esc(t('pass.none'));
   const p=r.list[0];
-  return esc(t('pass.fmt', fmtWhen(p.start), Math.round(p.max), compass(p.az0), compass(p.az1)))+(p.vis?` <span class="tag vis" title="${esc(t('sky.visTip'))}">${esc(t('sky.visible'))}</span>`:'');
+  return esc(t('pass.fmt', passWhen(p), Math.round(p.max), compass(p.az0), compass(p.az1)))+(p.vis?` <span class="tag vis" title="${esc(t('sky.visTip'))}">${esc(t('sky.visible'))}</span>`:'');
 }
 function computeRassvetPasses(){
-  const tok=++SKY.passTok; SKY.passes=null; renderPasses();
-  const sys=rassvetSys(); if(!sys || !SKY.obs) return;
-  const list=sys.sats.filter(canPredictOrbit), res=[], t0=S.time.sim, gd=obsGd(); let k=0;
+  if(!SKY.obs) return;
+  const tok=++SKY.passTok, list=(rassvetSys()?.sats||[]).filter(s=>!s.decayed), gd=obsGd(), res=[];
+  const f=SKY.passWindow={...forecastWindow(S.time.sim),obs:SKY.obs,total:list.length,n:0};
+  SKY.passes=null; renderPasses();
+  let k=0;
   const step=()=>{
-    if(tok!==SKY.passTok || !SKY.obs) return; const t1=performance.now();
-    while(k<list.length && performance.now()-t1<12){ const s=list[k++], r=findPasses(s,t0,gd,3); if(r.kind==='passes') for(const p of r.list) res.push({s,p}); }
-    if(k<list.length) setTimeout(step,0); else { res.sort((a,b)=>a.p.start-b.p.start); SKY.passes=res; renderPasses(); }
+    if(tok!==SKY.passTok || f.obs!==SKY.obs) return;
+    const t1=performance.now();
+    while(k<list.length && performance.now()-t1<10){
+      const s=list[k++], r=findPasses(s,f.t0,gd,8,f);
+      if(r.kind==='passes'){ f.n++; for(const p of r.list) res.push({s,p}); }
+      else if(r.kind==='continuous'){
+        f.n++;
+        if(r.max>=15) res.push({s,p:r.interval});
+      }
+    }
+    if(k<list.length) setTimeout(step,0);
+    else {
+      res.sort((a,b)=>a.p.start-b.p.start);
+      SKY.passes=res; renderPasses();
+      if(SKY.open && !forecastExpired(f)) renderSkyNow();
+    }
   };
   setTimeout(step,0);
 }
+function forecastInfo(f){
+  const used=t('sky.used',nf(f.n),nf(f.total));
+  if(f.tEnd-f.t0<30000) return t('pass.edge');
+  return [forecastLabel(f),used,!f.n?t('pass.missing'):f.n<f.total?t('sky.partial'):''].filter(Boolean).join(' · ');
+}
 function renderPasses(){
-  const ul=$('#skyPasses'); if(!ul) return;
-  if(!SKY.passes){ ul.innerHTML=`<li class="none">${esc(t('sky.calc'))}</li>`; return; }
+  const ul=$('#skyPasses'), status=$('#skyPassStatus'), f=SKY.passWindow; if(!ul || !status) return;
+  status.textContent=SKY.passes?forecastInfo(f):t('sky.calc');
+  ul.innerHTML='';
+  if(!SKY.passes || !f.n) return;
   if(!SKY.passes.length){ ul.innerHTML=`<li class="none">${esc(t('sky.passesNone'))}</li>`; return; }
   const shown=SKY.passes.slice(0,8);
-  ul.innerHTML=shown.map(({s,p},k)=>`<li class="pass"><button data-i="${s.idx}"><i style="background:${rgbCss(colorOf(s))}"></i><span class="nm">${esc(s.name)}<small>${esc(fmtWhen(p.start))} · ${esc(compass(p.az0))} → ${esc(compass(p.az1))}</small></span><span class="v num">${Math.round(p.max)}°</span>${p.vis?`<span class="eye" title="${esc(t('sky.visTip'))}">${ICON_EYE}</span>`:''}</button>`
+  if(shown.some(x=>x.p.clipped)) status.textContent+=' '+t('pass.clipped');
+  if(shown.some(x=>x.p.vis)) status.textContent+=' '+t('sky.legend');
+  const complete=shown.filter(x=>!x.p.clipped);
+  const exportLabel=complete.length===shown.length?t('pass.icsAll'):t('pass.icsFull',complete.length);
+  ul.innerHTML=shown.map(({s,p},k)=>`<li class="pass"><button data-i="${s.idx}"><i style="background:${rgbCss(colorOf(s))}"></i><span class="nm">${esc(s.name)}<small>${esc(passWhen(p))} · ${esc(compass(p.az0))} → ${esc(compass(p.az1))}</small></span><span class="v num">${Math.round(p.max)}°</span>${p.vis?`<span class="eye" role="img" aria-label="${esc(t('sky.visTip'))}" title="${esc(t('sky.visTip'))}">${ICON_EYE}</span>`:''}</button>`
     +passBtnsHTML(k,s,p)+`</li>`).join('')
-    +`<li class="none"><button class="skyall" id="skyIcsAll">${esc(t('pass.icsAll'))}</button></li>`;
+    +(complete.length?`<li class="none"><button class="skyall" id="skyIcsAll">${esc(exportLabel)}</button></li>`:'');
   bindPassBtns(ul, shown);
-  $('#skyIcsAll').onclick=()=>downloadIcs(shown);
+  if(complete.length) $('#skyIcsAll').onclick=()=>downloadIcs(complete);
   ul.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{ openSky(false); goToSat(sats[+b.dataset.i]); });
 }
 
@@ -7079,7 +7761,19 @@ function renderPasses(){
    (как на небо смотрят снизу, восток слева был бы картой звёздного неба; здесь — план «сверху», привычный по картам) ===== */
 function passArc(s, p){
   if(p.arc) return p.arc; const gd=obsGd(), out=[];
-  for(let ms=p.start-60000; ms<=p.end+60000; ms+=15000){ const la=lookAt(s,ms,gd); if(la && la.el>=0) out.push([la.az,la.el]); }
+  const first=Math.max(p.windowStart,p.start-60000), last=Math.min(p.windowEnd,p.end+60000);
+  const times=new Set([p.start,p.tMax,p.end]);
+  for(let ms=first;ms<=last;ms+=Math.max(15000,(p.end-p.start)/120)) times.add(ms);
+  // Сохраняем точную вершину и форму резкого поворота у зенита.
+  if(p.max>=80) for(const offset of [-5000,-1000,-250,250,1000,5000]){
+    const ms=p.tMax+offset;
+    if(ms>first && ms<last) times.add(ms);
+  }
+  for(const ms of [...times].sort((a,b)=>a-b)){
+    if(ms===p.tMax){ out.push([p.azMax,p.max]); continue; }
+    const la=lookAt(s,ms,gd);
+    if(la && la.el>=0) out.push([la.az,la.el]);
+  }
   return p.arc=out;
 }
 const fmtClock = ms => new Date(ms).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'});
@@ -7102,10 +7796,69 @@ function skyChartSVG(o){
 function renderSkyChart(list){
   const box=$('#skyChart'); if(!box || !SKY.obs) return;
   const now=S.time.sim, nx=(SKY.passes||[]).find(x=>x.p.end>now);
-  const arcs = nx ? [{pts:passArc(nx.s,nx.p), c:rgbCss(colorOf(nx.s)), label:fmtClock(nx.p.start)}] : [];
+  const jump=$('#skyPeak');
+  if(jump){
+    const peak=nx && nx.p.tMax>nx.p.start && nx.p.tMax<nx.p.end;
+    jump.hidden=!peak;
+    jump.textContent=peak?t('sky.peak',fmtWhen(nx.p.tMax)):'';
+    jump.onclick=peak?()=>goPass(nx.s,nx.p,true):null;
+  }
+  if(box.contains(document.activeElement)) return;
+  const arcs = nx ? [{pts:passArc(nx.s,nx.p), c:rgbCss(colorOf(nx.s)), label:nx.p.clippedStart?'':fmtClock(nx.p.start)}] : [];
   box.innerHTML=skyChartSVG({arcs, dots:list.map(o=>({i:o.i, az:o.az, el:o.el, c:rgbCss(colorOf(sats[o.i])), label:sats[o.i].name+' · '+Math.round(o.el)+'°'}))});
-  box.querySelectorAll('.sdot').forEach(g=>{ const go=()=>{ openSky(false); select(+g.dataset.i,true); }; g.onclick=go; g.onkeydown=e=>{ if(e.key==='Enter') go(); }; });
-  const n=$('#skyChartNote'); if(n) n.textContent = nx ? t('sky.chartNote', nx.s.name, fmtWhen(nx.p.start), Math.round(nx.p.max)) : t('sky.chartNoteNo');
+  if(list.length) box.querySelector('svg').setAttribute('role','group');
+  box.querySelectorAll('.sdot').forEach(g=>{
+    const go=()=>{ openSky(false); select(+g.dataset.i,true); };
+    g.setAttribute('role','button'); g.setAttribute('aria-label',g.querySelector('title').textContent);
+    g.onclick=go; g.onkeydown=e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); go(); } };
+  });
+  const n=$('#skyChartNote');
+  if(n) n.textContent=nx ? (nx.p.clipped?t('sky.portion',nx.s.name,Math.round(nx.p.max)):t('sky.chartNote',nx.s.name,fmtWhen(nx.p.start),Math.round(nx.p.max)))+
+    ' '+compass(nx.p.az0)+' → '+compass(nx.p.az1)+' · '+orbitAgeNote(nx.s) : t('sky.chartNoteNo');
+}
+function orbitAgeNote(s){
+  const days=ageDays(s.epochMs);
+  return days<0 ? t('k.epoch',fmtUTC(s.epochMs)) : t('sky.age',nf(days,1));
+}
+// Схема для наблюдателя. По горизонтали 180° вокруг азимута максимума, по вертикали высота над горизонтом.
+function showPeakView(s,p){
+  const anchor=$('#card > section');
+  if(!anchor || !SKY.obs || !Number.isFinite(p.azMax)) return;
+  const az=p.azMax, label=t('sky.bearing',Math.round(az)%360,compass(az),Math.round(p.max));
+  const daylight=sunElevAt(SKY.obs.lat,SKY.obs.lon,subsolar(new Date(p.tMax)));
+  const horizon=daylight>0?'#77badb':daylight>-12?'#c27960':'#264165';
+  const zenith=daylight>0?'#174273':'#080f28';
+  const y=el=>(125-1.2*el).toFixed(1);
+  let path='', last=null;
+  for(const [a,el] of passArc(s,p)){
+    const delta=nearAngle(a,az)-az;
+    if(Math.abs(delta)>90){ last=null; continue; }
+    const x=(160+1.6*delta).toFixed(1);
+    path+=(last===null || Math.abs(delta-last)>60?'M':'L')+x+' '+y(el);
+    last=delta;
+  }
+  const view=document.createElement('section');
+  view.id='peakView'; view.dataset.uid=s.uid; view.dataset.time=String(p.tMax);
+  const clock=new Date(p.tMax).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  view.innerHTML=`<h4>${esc(t('sky.ground'))} · ${esc(clock)}</h4>
+    <svg viewBox="0 0 320 147" role="img" aria-label="${esc(label)}">
+      <defs><linearGradient id="passSky" x2="0" y2="1"><stop stop-color="${zenith}"/><stop offset="1" stop-color="${horizon}"/></linearGradient></defs>
+      <rect width="320" height="147" fill="#091524"/><rect width="320" height="125" fill="url(#passSky)"/>
+      <path d="M0 53H320 M0 89H320 M160 12V125" stroke="#fff" stroke-dasharray="2 4" opacity=".35"/>
+      <path d="M0 125H320" stroke="#c3d9fa"/>
+      <path d="${path}" fill="none" stroke="#ffe0a6" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="160" cy="${y(p.max)}" r="9" fill="#ffb053" opacity=".35"/>
+      <circle cx="160" cy="${y(p.max)}" r="4" fill="white" stroke="#cd7b30"/>
+      <g fill="#f3f8ff" font-size="12" text-anchor="middle">
+        <text x="18" y="49">60°</text><text x="18" y="85">30°</text>
+        ${[-75,0,75].map(d=>`<text x="${160+1.6*d}" y="140">${(Math.round(az+d)+360)%360}°</text>`).join('')}
+      </g>
+    </svg>
+    <strong>${esc(label)}</strong><p class="note">${p.max>=85?esc(t('sky.zenith'))+' ':''}${esc(orbitAgeNote(s))} · ${esc(t('sky.peakNote'))}</p>`;
+  $('#peakView')?.remove();
+  anchor.before(view);
+  setCardPeek(false);
+  $('#card').scrollTop=0;
 }
 
 /* ===== «Рассвет» над вами: сколько спутников группировки выше минимальной высоты (как у зон покрытия) — сейчас
@@ -7119,88 +7872,124 @@ function coverageSummary(counts, step){
   }
   return {any:covered/counts.length, gap:gap*step, max};
 }
-async function sampleCoverage(list, t0, gd, el, cancelled, progress=()=>{}){
-  const counts=new Uint16Array(COVER_N); let k=0;
-  while(k<list.length){
+async function sampleCoverage(list,t0,gd,el,cancelled,progress=()=>{},steps=COVER_N){
+  list=list.filter(s=>!s.decayed);
+  const cnt=new Uint16Array(steps), bins=new Uint8Array(steps), included=[];
+  let k=0;
+  while(k<list.length && steps){
     if(cancelled()) return null;
     const started=performance.now();
-    while(k<list.length && performance.now()-started<12){
-      const satellite=list[k++];
-      for(let j=0;j<COVER_N;j++){ const look=lookAt(satellite,t0+j*COVER_STEP,gd); if(look && look.el>=el) counts[j]++; }
+    while(k<list.length && performance.now()-started<10){
+      const sat=list[k++]; if(!canPredictOrbit(sat)) continue;
+      let j=0;
+      for(;j<steps;j++){
+        const look=lookAt(sat,t0+j*COVER_STEP,gd);
+        if(!look || !Number.isFinite(look.el)) break;
+        bins[j]=look.el>=el?1:0;
+      }
+      // Не считаем сбой распространения орбиты отсутствием спутника над точкой.
+      if(j!==steps) continue;
+      included.push(sat);
+      for(let i=0;i<steps;i++) cnt[i]+=bins[i];
     }
     progress(k);
     await new Promise(done=>setTimeout(done,0));
   }
-  return cancelled() ? null : counts;
+  return cancelled()?null:{cnt,included,n:included.length,total:list.length};
 }
 async function computeCover(fromComparison=false){
   if(!fromComparison){ SKY.cmp=null; SKY.cmpTok++; renderCompare(); }
+  clearTimeout(SKY.covT);
   const tok=++SKY.covTok; SKY.cover=null; SKY.covBusy=true; renderCover();
-  const sys=rassvetSys(); if(!sys || !SKY.obs){ SKY.covBusy=false; return null; }
-  const list=sys.sats.filter(canPredictOrbit), t0=S.time.sim, gd=obsGd(), el=S.elev;
-  const counts=await sampleCoverage(list,t0,gd,el,()=>tok!==SKY.covTok || !SKY.obs);
-  if(!counts){ if(tok===SKY.covTok) SKY.covBusy=false; return null; }
-  SKY.cover={t0, step:COVER_STEP, cnt:counts, el, n:list.length}; SKY.covBusy=false; renderCover();
+  if(!SKY.obs){ SKY.covBusy=false; return null; }
+  const f={...forecastWindow(S.time.sim),obs:SKY.obs,el:S.elev};
+  const steps=Math.floor((f.tEnd-f.t0)/COVER_STEP);
+  f.tEnd=f.t0+steps*COVER_STEP;
+  const data=await sampleCoverage(rassvetSys()?.sats||[],f.t0,obsGd(),f.el,()=>tok!==SKY.covTok || f.obs!==SKY.obs || f.el!==S.elev,undefined,steps);
+  if(tok!==SKY.covTok) return null;
+  SKY.covBusy=false;
+  if(!data) return null;
+  SKY.cover={...f,...data,step:COVER_STEP}; renderCover();
+  if(!fromComparison) renderCompare();
   return SKY.cover;
 }
 function renderCover(){
   const box=$('#skyCover'); if(!box) return; const c=SKY.cover;
-  if(!c){ box.innerHTML=`<h4>${esc(t('cov.h', S.elev))}</h4><p class="note">${esc(t('sky.calc'))}</p>`; return; }
-  const summary=coverageSummary(c.cnt,c.step), N=c.cnt.length, max=Math.max(1,summary.max), any=summary.any, gap=summary.gap;
+  const title=`<h4 data-tip="${esc(t('cov.tip'))}">${esc(t('cov.h',S.elev))}</h4>`;
+  if(!c){ box.innerHTML=title+`<p class="note">${esc(t('sky.calc'))}</p>`; return; }
+  const info=`<p class="note">${esc(c.cnt.length?forecastInfo(c):t('cov.edge'))}</p>`;
+  if(!c.n){ box.innerHTML=title+info; return; }
+  const summary=coverageSummary(c.cnt,c.step), N=c.cnt.length, max=summary.max, any=summary.any, gap=summary.gap;
   const W=300, H=56, bw=W/N; let bars='';
   for(let j=0;j<N;j++) if(c.cnt[j]) bars+=`<rect x="${(j*bw).toFixed(2)}" y="${(H-c.cnt[j]/max*H).toFixed(1)}" width="${(bw+0.4).toFixed(2)}" height="${(c.cnt[j]/max*H).toFixed(1)}"/>`;
-  let tk=''; for(let h=0;h<=24;h+=6){ const x=h/24*W; tk+=`<line x1="${x}" y1="${H}" x2="${x}" y2="${H+4}"/><text x="${x}" y="${H+15}" style="text-anchor:${h===0?'start':h===24?'end':'middle'}">${esc(h?t('cov.tick',h):t('cov.now'))}</text>`; }
+  let tk='';
+  const ticks=Math.min(4,N);
+  for(let i=0;i<=ticks;i++){
+    const index=Math.round(i*N/ticks), x=index/N*W, label=i?fmtDur(index*c.step):t('cov.now');
+    tk+=`<line x1="${x}" y1="${H}" x2="${x}" y2="${H+4}"/><text x="${x}" y="${H+15}" style="text-anchor:${i===0?'start':i===ticks?'end':'middle'}">${esc(label)}</text>`;
+  }
   const nx=(S.time.sim-c.t0)/(N*c.step)*W;
-  box.innerHTML=`<h4 data-tip="${esc(t('cov.tip'))}">${esc(t('cov.h', c.el))}</h4>
-    <div class="covnow"><b class="num" id="covNow">…</b><span>${esc(t('cov.nowL'))}</span></div>
+  box.innerHTML=title+info+`
+    <div class="covnow"><b class="num" id="covNow">${nf(c.cnt[0])}</b><span>${esc(t('cov.nowL'))}</span></div>
     <svg viewBox="0 -2 ${W} ${H+20}" class="covsvg" role="img" aria-label="${esc(t('cov.aria'))}"><g class="bars">${bars}</g><line x1="0" y1="${H}" x2="${W}" y2="${H}" class="ax"/>${tk}${nx>0&&nx<W?`<line x1="${nx.toFixed(1)}" y1="0" x2="${nx.toFixed(1)}" y2="${H}" class="cur"/>`:''}<text x="2" y="9" class="mx">${max}</text></svg>
     <p class="note">${esc(t('cov.stats', Math.round(any*100), gap ? fmtDur(gap) : t('cov.noGap'), max))}</p>`;
-  renderSkyNow();
+
 }
 /* ===== Сравнение сетей над точкой: «Рассвет», OneWeb, Starlink на сутки вперёд, шаг 5 минут, порог — S.elev.
-   Starlink догружается по кнопке; считается порциями по 12 мс, как покрытие выше. ===== */
+   Starlink догружается по кнопке; считается порциями по 10 мс, как покрытие выше. ===== */
 const CMP_SYS=['rassvet','oneweb','starlink'];
 async function computeCompare(){
   const tok=++SKY.cmpTok; SKY.cmp={busy:true, pct:0}; renderCompare();
   const list=CMP_SYS.map(id=>systems.find(x=>x.cfg.id===id)).filter(Boolean);
   if(list.some(x=>x.pendingSrc)){ SKY.cmp.loading=true; renderCompare(); await loadDeferredSystems(true,true);
+    if(tok!==SKY.cmpTok || !SKY.obs) return;
     SKY.cmp.loading=false; }
   if(tok!==SKY.cmpTok || !SKY.obs) return;
   if(list.some(x=>x.loadFailed)){ SKY.cmp={failed:true}; renderCompare(); return; }
   const cover=await computeCover(true);
   if(!cover || tok!==SKY.cmpTok || !SKY.obs) return;
-  const t0=cover.t0, gd=obsGd(), el=cover.el, jobs=list.filter(x=>!x.pendingSrc), rows=[];
+  if(!cover.cnt.length){ SKY.cmp=null; renderCompare(); return; }
+  const {t0,tEnd,obs,el}=cover, gd=obsGd(), rows=[];
+  const jobs=list.filter(x=>!x.pendingSrc), cancelled=()=>tok!==SKY.cmpTok || obs!==SKY.obs || el!==S.elev;
   for(let index=0;index<jobs.length;index++){
-    const sys=jobs[index], cancelled=()=>tok!==SKY.cmpTok || !SKY.obs;
-    const counts=sys.cfg.id==='rassvet' ? cover.cnt : await sampleCoverage(sys.sats.filter(canPredictOrbit),t0,gd,el,cancelled);
-    if(!counts || cancelled()) return;
-    const summary=coverageSummary(counts,COVER_STEP);
-    rows.push({sys, now:counts[0], any:summary.any, gap:summary.gap});
-    SKY.cmp.pct=Math.round((index+1)/jobs.length*100); renderCompare();
+    const sys=jobs[index], progress=k=>{
+      const pct=Math.floor((index+k/sys.sats.length)/jobs.length*100);
+      if(!cancelled() && pct!==SKY.cmp.pct){ SKY.cmp.pct=pct; renderCompare(); }
+    };
+    const data=sys.cfg.id==='rassvet'?cover:await sampleCoverage(sys.sats,t0,gd,el,cancelled,progress,cover.cnt.length);
+    if(!data || cancelled()) return;
+    const {cnt,n,total}=data;
+    const summary=n?coverageSummary(cnt,COVER_STEP):{any:null,gap:null};
+    rows.push({sys,n,total,now:n?cnt[0]:null,any:summary.any,gap:summary.gap});
   }
-  SKY.cmp={el, t0, obs:SKY.obs, rows};
+  SKY.cmp={el,t0,tEnd,obs,rows};
   renderCompare();
 }
 function renderCompare(){
   const box=$('#skyCmp'); if(!box) return; const c=SKY.cmp;
   let h=`<h4>${esc(t('cmp.h'))}</h4>`;
+  if(SKY.cover && !SKY.cover.cnt.length){ box.innerHTML=''; return; }
   if(!c) h+=`<p class="note">${esc(t('cmp.p'))}</p><button type="button" class="tbtn" id="cmpGo">${esc(t('cmp.go'))}</button>`;
   else if(c.failed) h+=`<p class="note">${esc(t('catalog.failed'))}</p><button type="button" class="tbtn" id="cmpGo">${esc(t('catalog.retry'))}</button>`;
-  else if(c.busy) h+=`<p class="note" id="cmpProg">${esc(c.loading ? t('cmp.loading') : t('cmp.calc', c.pct))}</p>`;
+  else if(c.busy) h+=`<p class="note" id="cmpProg" role="progressbar" aria-label="${esc(t('cmp.h'))}" aria-valuenow="${c.pct}">${esc(c.loading ? t('cmp.loading') : t('cmp.calc', c.pct))}</p>`;
   else {
-    h+=`<table class="cmp"><thead><tr><th>${esc(t('cmp.net'))}</th><th>${esc(t('cmp.now'))}</th><th>${esc(t('cmp.any'))}</th><th>${esc(t('cmp.gap'))}</th></tr></thead><tbody>`
-      +c.rows.map(r=>`<tr><td><i style="background:${rgbCss(r.sys.color)}"></i>${esc(L(r.sys.cfg.name))}</td><td class="num">${nf(r.now)}</td><td class="num">${nf(Math.round(r.any*100))}%</td><td>${r.gap?esc(fmtDur(r.gap)):esc(t('cov.noGap'))}</td></tr>`).join('')
+    h+=`<p class="note">${esc(forecastLabel(c))}</p><table class="cmp"><thead><tr><th>${esc(t('cmp.net'))}</th><th>${esc(t('cmp.now'))}</th><th>${esc(t('cmp.any'))}</th><th>${esc(t('cmp.gap'))}</th></tr></thead><tbody>`
+      +c.rows.map(r=>`<tr><td><i style="background:${rgbCss(r.sys.color)}"></i>${esc(L(r.sys.cfg.name))}<br><small>${nf(r.n)} / ${nf(r.total)}</small></td>`
+        +(r.n?`<td class="num">${nf(r.now)}</td><td class="num">${nf(Math.round(r.any*100))}%</td><td>${r.gap?esc(fmtDur(r.gap)):esc(t('cov.noGap'))}</td>`:`<td colspan="3">${esc(t('pass.missing'))}</td>`)+'</tr>').join('')
       +`</tbody></table><p class="note">${esc(t('cmp.note', c.el))}</p>`;
-    if(c.el!==S.elev) h+=`<button type="button" class="tbtn" id="cmpGo">${esc(t('cmp.again'))}</button>`;
+    h+=`<button type="button" class="tbtn" id="cmpGo">${esc(t('cmp.again'))}</button>`;
   }
   box.innerHTML=h; const b=$('#cmpGo'); if(b) b.onclick=computeCompare;
 }
-function goPass(s, p){   // перемотать к пролёту: минута до восхода, обычная скорость — видно, как спутник поднимается
-  const T=S.time; T.live=false; T.playing=true; T.rateIdx=0; $('#rate').value=0; $('#rateOut').textContent='×1'; T.sim=p.start-60000;
-  syncTimeButtons(); updateClock(); if(SKY.open) openSky(false); select(s.idx,false);
+function goPass(s,p,peak=false){   // перемотать к пролёту: минута до восхода, обычная скорость — видно, как спутник поднимается
+  const T=S.time; T.live=false; T.playing=!peak; T.rateIdx=0; $('#rate').value=0; $('#rateOut').textContent='×1'; T.sim=Math.max(Date.now()-SPAN,peak?p.tMax:p.clippedStart?p.start:p.start-60000);
+  syncTimeButtons(); updateClock(); if(SKY.open) openSky(false);
+  if(!satVisible(s)) goToSat(s); else select(s.idx,false);
+  if(peak) showPeakView(s,p);
+  pendingFly=-1;
   // камера — над точкой наблюдателя: спутник подлетает к ней. Позиции в pos[] ещё от прежнего момента, к спутнику лететь рано
   if(SKY.obs) flyView({longitude:SKY.obs.lon, latitude:SKY.obs.lat, zoom:S.view==='globe'?2.8:3.4, pitch:0, bearing:0});
-  toast(t('pass.went', fmtWhen(p.start)), 3500);
+  toast(t('pass.went', fmtWhen(T.sim)), 3500);
 }
 
 /* ===== Рост группировок: аппараты, которые сейчас на орбите, — нарастающим итогом по дате запуска (шкала
@@ -7361,16 +8150,18 @@ function perfWatch(now, dt){
 
 /* ================= Пролёты: календарь (.ics) и напоминание за 5 минут ================= */
 const REMIND=new Map();   // ключ пролёта -> таймер
-const remKey=(s,p)=>`${s.norad}:${Math.round(p.start/60000)}`;
+// Для полного пролёта start — уточнённое пересечение 10°, независимо от начала поиска.
+const remKey=(s,p)=>`${s.norad}-${Math.round(p.start/1000)}-${Math.round(SKY.obs.lat*1e4)}-${Math.round(SKY.obs.lon*1e4)}`;
 const icsTime=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
 const icsEsc=x=>String(x).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
 function downloadIcs(items){
+  items=items.filter(({p})=>!p.clipped);
   if(!items.length) return;
   const L1=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rassvet tracker//'+LANG.toUpperCase(),'CALSCALE:GREGORIAN','METHOD:PUBLISH'], now=icsTime(Date.now());
   for(const {s,p} of items){
     const max=Math.round(p.max), url=`${location.origin}${location.pathname}#${s.norad}`;
-    L1.push('BEGIN:VEVENT', `UID:${s.norad}-${Math.round(p.start/1000)}@${location.hostname}`, `DTSTAMP:${now}`, `DTSTART:${icsTime(p.start)}`, `DTEND:${icsTime(Math.max(p.end,p.start+60000))}`,
-      `SUMMARY:${icsEsc(t('pass.icsSum', s.name, max))}`, `DESCRIPTION:${icsEsc(t('pass.icsDesc', compass(p.az0), compass(p.az1), max, p.vis)+' '+url)}`, `URL:${url}`,
+    L1.push('BEGIN:VEVENT', `UID:${remKey(s,p)}@${location.hostname}`, `DTSTAMP:${now}`, `DTSTART:${icsTime(p.start)}`, `DTEND:${icsTime(p.end)}`,
+      `SUMMARY:${icsEsc(t('pass.icsSum', s.name, max))}`, `DESCRIPTION:${icsEsc(t('pass.icsDesc', compass(p.az0), compass(p.az1), max, p.vis)+(p.clipped?' '+t('pass.clipped'):'')+' '+url)}`, `URL:${url}`,
       `GEO:${SKY.obs.lat};${SKY.obs.lon}`, 'BEGIN:VALARM','TRIGGER:-PT5M','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(t('pass.notify', s.name, max))}`,'END:VALARM','END:VEVENT');
   }
   L1.push('END:VCALENDAR');
@@ -7379,11 +8170,16 @@ function downloadIcs(items){
   document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
 async function toggleRemind(item, btn){
+  if(item.p.clipped || !SKY.obs) return;
   const {s,p}=item, key=remKey(s,p);
   if(REMIND.has(key)){ clearTimeout(REMIND.get(key)); REMIND.delete(key); btn.setAttribute('aria-pressed','false'); toast(t('pass.remindOff')); return; }
   if(!S.time.live){ toast(t('pass.remindLive'), 3500); return; }
-  const wait=p.start-5*60000-Date.now(); if(wait<=0){ toast(t('pass.notify', s.name, Math.round(p.max)), 4000); return; }
+  const alarm=p.start-5*60000;
+  if(alarm<=Date.now()){ toast(t('pass.remindLate'),4000); return; }
   if('Notification' in window && Notification.permission==='default'){ try{ await Notification.requestPermission(); }catch(e){} }
+  // Разрешение могло прийти после второго нажатия или смены места наблюдения.
+  if(!S.time.live || !SKY.obs || key!==remKey(s,p) || REMIND.has(key)) return;
+  const wait=alarm-Date.now(); if(wait<=0){ toast(t('pass.remindLate'),4000); return; }
   REMIND.set(key, setTimeout(()=>{
     REMIND.delete(key); const msg=t('pass.notify', s.name, Math.round(p.max));
     if('Notification' in window && Notification.permission==='granted'){ try{ new Notification(t('doc.title'), {body:msg, tag:key}); }catch(e){ toast(msg,8000); } }
@@ -7394,7 +8190,9 @@ async function toggleRemind(item, btn){
 
 /* ================= Картинка пролёта для соцсетей: 1080 × 1350, карта неба с дугой, время и место ================= */
 async function passImage({s,p}){
+  const obs=SKY.obs; if(!obs) return;
   try{ await Promise.all([document.fonts.load('700 64px "Golos Text"'), document.fonts.load('500 30px "Golos Text"')]); }catch(e){}
+  if(obs!==SKY.obs) return;
   const W=1080, H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
   const F=(w,px)=>`${w} ${px}px "Golos Text", system-ui, sans-serif`;
   const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#050a1a'); bg.addColorStop(.62,'#0b1634'); bg.addColorStop(.86,'#2a2557'); bg.addColorStop(1,'#c96f4a');
@@ -7442,6 +8240,7 @@ async function passImage({s,p}){
     g.textAlign='left'; g.textBaseline='middle'; lab(Math.round(p.max)+'°', mx+18, my);   // высшая точка — подпись справа, не на подписи начала
   }
   g.textAlign='center'; g.textBaseline='alphabetic'; g.fillStyle='rgba(255,255,255,.85)'; g.font=F(500,28); g.fillText(location.host, W/2, H-48);
+  if(p.clipped) g.fillText(t('pass.clipped'),W/2,H-94,W-120);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png')); if(!blob) return;
   const fn=`${s.name.replace(/[^\p{L}\p{N}-]+/gu,'_')}-${new Date(p.start).toISOString().slice(0,16).replace(':','-')}.png`, file=new File([blob], fn, {type:'image/png'});
   if(mqMobile.matches && navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], title:s.name}); return; }catch(e){ if(e && e.name==='AbortError') return; } }
@@ -7508,7 +8307,10 @@ function updateElevHint(){
 function setElev(v){
   const m=ELEV_MARKS.find(x=>Math.abs(x-v)<=1); if(m!=null) v=m;          // отметки «притягивают» ползунок
   S.elev=v; $('#elev').value=v; $('#elevOut').textContent=v+'°'; updateElevHint(); if(S.selected>=0) renderCardLive();
-  if(SKY.open && SKY.obs){ clearTimeout(SKY.covT); SKY.covT=setTimeout(computeCover, 400); }
+  if(SKY.open && SKY.obs){
+    SKY.covTok++; SKY.cmpTok++; SKY.cmp=null; SKY.cover=null; SKY.covBusy=true;
+    renderCover(); renderCompare(); clearTimeout(SKY.covT); SKY.covT=setTimeout(computeCover,400);
+  }
 }
 function renderMiniLegend(rows){
   const el=$('#minileg'); if(!el) return;
@@ -7636,31 +8438,80 @@ function maybeTiltHint(){
   try{ if(localStorage.getItem('rassvet.tiltHint')) return; localStorage.setItem('rassvet.tiltHint','1'); }catch(e){ return; }
   toast(t(mqCoarse.matches?'hint.tiltTouch':'hint.tilt'), 6000);
 }
-/* Знакомство: короткие шаги с подсветкой места. Новичку — основное (5 шагов); тому, кто видел прежнее знакомство
-   (rassvet.tour), — «Что нового» в 1.13 (3 шага; показано — rassvet.tour3). Кнопка «?» повторяет полное. */
+/* При первом входе предлагаем выбрать действие. Полная справка открывается по «?». */
 function startTour(force){
-  if(EMBED || ambient.active || moonActive || $('#m3d')) return;
-  let fresh=true;
-  if(!force){ try{ if(localStorage.getItem('rassvet.tour3')) return; fresh=!localStorage.getItem('rassvet.tour'); }catch(e){ return; } if(location.hash) return; }
-  const steps = fresh ? [ {k:'tour.1', hl:()=>null},
-                          {k:'tour.2', hl:()=>mqSinglePanel.matches?'#btnLayers':'#systems'},
-                          {k:'tour.3', hl:()=>'#alti'},
-                          {k:'tour.4', hl:()=>'#btnSky'},
-                          {k:'tour.news', hl:()=>mqSinglePanel.matches?'#btnMore':'#btnNews'},
-                          {k:'tour.5', hl:()=>'#timebar'} ]
-                      : [ {k:'tour.n1', hl:()=>'#timebar'}, {k:'tour.n2', hl:()=>mqMobile.matches?'#btnSearch':'#searchBox'}, {k:'tour.n3', hl:()=>'#btnSky'} ];
-  let i=0, hlEl=null; const box=document.createElement('div'); box.className='tour glass'; box.setAttribute('role','dialog'); box.setAttribute('aria-live','polite');
-  const done=()=>{ if(hlEl) hlEl.classList.remove('tour-hl'); box.remove(); try{ localStorage.setItem('rassvet.tour','1'); localStorage.setItem('rassvet.tour3','1'); }catch(e){} };
+  if(EMBED || ambient.active || moonActive || $('#m3d') || $('.tour')) return;
+  if(!force){
+    const query=new URLSearchParams(location.search);
+    if(location.hash || ['view','model','part','ambient','route','norad'].some(k=>query.has(k))) return;
+    try{
+      if(localStorage.getItem('rassvet.tour3') || localStorage.getItem('rassvet.tour')) return;
+      localStorage.setItem('rassvet.tour3','1');
+    }catch(e){ return; }
+  }
+  const box=document.createElement('div');
+  box.className='tour glass';
+  box.setAttribute('role','dialog');
+  box.setAttribute('aria-label',t(force?'tour.h':'welcome.h'));
+  const listeners=new AbortController();
+  const options={capture:true,signal:listeners.signal};
+  let hlEl=null;
+  const done=(restore=true)=>{
+    listeners.abort();
+    hlEl?.classList.remove('tour-hl');
+    box.remove();
+    if(restore){
+      const target=force?(mqSinglePanel.matches?'#btnMore':'#btnHelp'):'#v3d';
+      $(target).focus({preventScroll:true});
+    }
+  };
+  const outside=e=>{ if(!box.contains(e.target)) done(false); };
+  document.addEventListener('pointerdown',outside,options);
+  document.addEventListener('click',outside,options);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      e.preventDefault();
+      e.stopPropagation();
+      done();
+    }
+  },options);
+  $('#app').appendChild(box);
+  if(!force){
+    box.id='welcome';
+    box.innerHTML=`
+      <button type="button" id="welcomeEarth">${esc(t('welcome.earth'))}</button>
+      <button type="button" id="welcomeCity">${esc(t('welcome.city'))}</button>
+      <button type="button" id="welcomeMoon">${esc(t('moon.title'))}</button>
+      <button type="button" id="tourSkip" class="link">${esc(t('tour.skip'))}</button>`;
+    $('#tourSkip').onclick=()=>done();
+    $('#welcomeEarth').onclick=()=>{ done(false); $('#btnAmbient').click(); };
+    $('#welcomeMoon').onclick=()=>{ done(false); $('#vMoon').click(); };
+    $('#welcomeCity').onclick=()=>{
+      done(false);
+      $('#btnSky').click();
+      ($('#skyCity') || $('#skyClose')).focus({preventScroll:true});
+    };
+    if(document.activeElement===document.body) $('#welcomeEarth').focus({preventScroll:true});
+    return;
+  }
+  const steps=[ {k:'tour.1', hl:()=>null},
+                {k:'tour.2', hl:()=>mqSinglePanel.matches?'#btnLayers':'#systems'},
+                {k:'tour.3', hl:()=>'#alti'},
+                {k:'tour.4', hl:()=>'#btnSky'},
+                {k:'tour.news', hl:()=>mqSinglePanel.matches?'#btnMore':'#btnNews'},
+                {k:'tour.5', hl:()=>'#timebar'} ];
+  let i=0;
+  box.setAttribute('aria-live','polite');
   const render=()=>{
     if(hlEl) hlEl.classList.remove('tour-hl'); const sel=steps[i].hl(); hlEl=sel ? $(sel) : null; if(hlEl) hlEl.classList.add('tour-hl');
     const last=i===steps.length-1;
-    box.innerHTML=`<h2>${esc(t(fresh?'tour.h':'tour.hNew'))}</h2><p>${esc(t(steps[i].k))}</p><div class="acts"><span class="step">${esc(t('tour.step',i+1,steps.length))}</span>`
+    box.innerHTML=`<h2>${esc(t('tour.h'))}</h2><p>${esc(t(steps[i].k))}</p><div class="acts"><span class="step">${esc(t('tour.step',i+1,steps.length))}</span>`
       +(last?'':`<button class="link" id="tourSkip">${esc(t('tour.skip'))}</button>`)+`<button class="btn-primary" id="tourNext">${esc(t(last?'tour.done':'tour.next'))}</button></div>`;
     box.querySelector('#tourNext').onclick=()=>{ if(last) done(); else { i++; render(); } };
-    const sk=box.querySelector('#tourSkip'); if(sk) sk.onclick=done;
+    const sk=box.querySelector('#tourSkip'); if(sk) sk.onclick=()=>done();
     box.querySelector('#tourNext').focus({preventScroll:true});
   };
-  $('#app').appendChild(box); render();
+  render();
 }
 
 // В luma.gl 9.4 установка сэмплера даже без вывода отладочной информации
@@ -7692,12 +8543,13 @@ function init(){
   S.vs.zoom=fitEarthZoom(S.vs.latitude,false);
   deckgl=new deck.Deck({
     onDeviceInitialized:cacheSamplerNames,
+    onAfterRender:startupPainted,
     parent:$('#map'), views:makeView(), viewState:clampVS(S.vs), controller:ctrlFor(S.view), layers:[], pickingRadius:8, useDevicePixels:Math.min(window.devicePixelRatio||1, mqCoarse.matches?1.5:2),   // телефон: 1,5 вместо 2 — на ~44 % меньше пикселей, разница на глаз не видна
    
     onViewStateChange:({viewState, interactionState})=>{ if(interactionState && (interactionState.isDragging || interactionState.isZooming || interactionState.isPanning || interactionState.isRotating)) pushView(true);
       if(viewState.zoom!==S.vs.zoom) lastZoomAt=performance.now();
       if(ambient.active){
-        if(ambient.flight) setRoute('orbit');
+        if(ambient.flight){ setRoute('orbit'); setAmbientSpin(false); }
         S.vs=clampVS(viewState); deckgl.setProps({viewState:S.vs});
         ambient.fitted=false; lastInteract=viewMovedAt=performance.now();
         if(S.vs.zoom>=NEAR_ZOOM[0]) setAmbientSpin(false);
@@ -7709,8 +8561,10 @@ function init(){
     getCursor:({isHovering,isDragging})=>isHovering?'pointer':(isDragging?'grabbing':'grab'),
     onClick:(info)=>{
       if(ambient.active){
-        if(ambient.sats && info?.layer?.id==='sats' && info.index>=0){
-          const i=frameData.idx[info.index]; leaveAmbient(); select(i,true);
+        if(info?.layer?.id==='ambient-target') $('#ambientCard').click();
+        else if(ambient.sats && info?.layer?.id==='sats' && info.index>=0){
+          const i=frameData?.idx[info.index];
+          if(i!=null) chooseRoute('observatory',false,i);
         }
         return;
       }
@@ -7751,7 +8605,8 @@ function init(){
   { let v=50; try{ const x=+localStorage.getItem('rassvet.nightLevel'); if(localStorage.getItem('rassvet.nightLevel')!=null && x>=0 && x<=100) v=x; }catch(e){} setNightLevel(v); }
   $('#nightLevel').oninput=e=>setNightLevel(+e.target.value);
   document.querySelectorAll('#nightMarks button').forEach(b=>b.onclick=()=>setNightLevel(+b.dataset.v));
-  $('#tClouds').onchange=e=>{ S.clouds=e.target.checked; if(S.clouds) void loadGlobeClouds(); };
+  initCloudControls();
+  $('#tClouds').onchange=e=>{ S.clouds=e.target.checked; if(S.clouds) void loadGlobeClouds(); updateCloudControls(); };
   $('#tTails').onchange=e=>{ S.tails=e.target.checked; };
   // язык, «Надо мной», меню «ещё» на телефоне
   $('#btnLang').onclick=()=>{ setLang(LANG==='ru'?'en':'ru'); $('#tools').classList.remove('open'); };
@@ -7804,7 +8659,7 @@ function init(){
   $('#padClose').onclick=hidePad;
   $('#growth').addEventListener('toggle', renderGrowth);
   $('#btnShareView').onclick=shareView;
-  $('#btnHelp').onclick=()=>{ document.querySelectorAll('.tour').forEach(x=>x.remove()); startTour(true); };
+  $('#btnHelp').onclick=()=>startTour(true);
   $('#btnNow').onclick=setLive;
   $('#btnPlay').onclick=()=>setPlaying(!S.time.playing);
   $('#rate').oninput=e=>{ const T=S.time; T.rateIdx=+e.target.value; $('#rateOut').textContent='×'+RATES[T.rateIdx]; if(T.live && RATES[T.rateIdx]!==1){ T.live=false; T.playing=true; } syncTimeButtons(); };
@@ -7849,10 +8704,15 @@ function init(){
     }else if(!EMBED && !location.hash && query.get('ambient')==='1'){
       enterAmbient(false);
       const route=query.get('route');
-      if(['polar','dawn','peaks'].includes(route)) chooseRoute(route,true);
+      if(['polar','dawn','peaks','journey','observatory'].includes(route)){
+        const norad=query.get('norad');
+        if(route==='observatory' && norad!=null) openObservatory(norad);
+        else chooseRoute(route,true);
+      }
     }
   });
-  setTimeout(()=>{ updateElevHint(); updateNav(); startTour(false); }, 1500);
+  startTour(false);
+  setTimeout(()=>{ updateElevHint(); updateNav(); }, 1500);
   // Подробная география и установка PWA делят сеть с первым набором текстур.
   // Если источник текстур завис, каталог городов и офлайн-установка всё равно доступны.
   const backgroundReady=S.view==='globe' ? firstSurface : Promise.resolve();
@@ -8057,6 +8917,7 @@ function startLiteCatalog(){
   let probe=null;
   try{ probe=document.createElement('canvas').getContext('webgl2'); }catch(e){}
   if(!probe){ startLiteCatalog(); registerOfflineTracker(); return; }
+  const maxTextureSize=probe.getParameter(probe.MAX_TEXTURE_SIZE) || 2048;
   probe.getExtension('WEBGL_lose_context')?.loseContext();
   const M = EN ? { timeout:'no response within 25 seconds', noinit:'file received but the library did not start', blocked:'request blocked or failed',
       loading:l=>'Loading '+l+'…', building:'Building the map…', fail:'Could not load a map library',
@@ -8079,11 +8940,13 @@ function startLiteCatalog(){
     s.onerror=()=>{ clearTimeout(to); rej({l,why:M.blocked}); };
     document.head.appendChild(s);
   });
+  const librariesReady=(async()=>{
+    for(const l of LIBS){ box.textContent=M.loading(l[2]); await load(l,l[1],25000); }
+    box.textContent=M.building;
+  })();
   (async()=>{
     try{
-      for(const l of LIBS){ box.textContent=M.loading(l[2]); await load(l,l[1],25000); }
-      box.textContent=M.building;
-      window.__startRassvet();
+      await window.__startRassvet(librariesReady,maxTextureSize);
     }catch(e){
       const l=e.l||['','',''];
       box.innerHTML='<b></b><span></span><br><code></code>';

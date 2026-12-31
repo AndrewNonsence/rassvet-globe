@@ -1,6 +1,6 @@
 import './catalog.js?atlas=2';
-import './terrain.js?atlas=3';
-import {createFlight} from './flight.js?atlas=3';
+import './terrain.js?atlas=5';
+import {createFlight} from './flight.js?atlas=5';
 
 const copy = {
   ru: {moon:'Луна', earth:'← Земля', list:'Лунный атлас', recent:'Последние 20 лет', historic:'Первые экспедиции', stations:'Проекты станций',
@@ -52,16 +52,24 @@ const craters = [
 ];
 
 let explorer;
-let stylesheet;
-function loadStyles(){
-  if(!stylesheet) stylesheet=new Promise((resolve,reject)=>{
+let stylesReady=false;
+function loadStyles(signal){
+  if(stylesReady) return;
+  return new Promise((resolve,reject)=>{
     const link=document.createElement('link');
-    link.rel='stylesheet'; link.href=new URL('./explorer.css?atlas=3',import.meta.url).href;
-    link.onload=resolve;
-    link.onerror=()=>{link.remove();stylesheet=null;reject(new Error('lunar stylesheet'));};
+    link.rel='stylesheet'; link.href=new URL('./explorer.css?atlas=5',import.meta.url).href;
+    const finish=error=>{
+      signal?.removeEventListener('abort',cancel);
+      link.onload=link.onerror=null;
+      if(error || signal?.aborted){link.remove();reject(error || signal.reason);return;}
+      stylesReady=true;resolve();
+    };
+    const cancel=()=>finish(signal.reason);
+    signal?.addEventListener('abort',cancel,{once:true});
+    link.onload=()=>finish();
+    link.onerror=()=>finish(new Error('lunar stylesheet'));
     document.head.append(link);
   });
-  return stylesheet;
 }
 function element(tag,text,className){
   const node=document.createElement(tag);
@@ -98,16 +106,21 @@ function setup(){
             <p></p>
           </div>
         </div>
-        <div class="moon-status" role="status" hidden><span></span><button type="button" hidden></button></div>
+        <div class="moon-notices">
+          <div id="moonStop" role="status" hidden><strong></strong><span></span></div>
+          <div class="moon-status" role="status" hidden><span></span><button type="button" hidden></button></div>
+        </div>
         <div class="moon-nav">
           <button id="moonHome" type="button"></button><button id="moonMinus" type="button">−</button><button id="moonPlus" type="button">+</button>
           <label><span></span><input id="moonTilt" type="range" min="0" max="72" step="1" value="0"></label>
         </div>
         <a id="moonTerrainSource" target="_blank" rel="noopener"></a>
         <div id="moonScale" hidden><span></span><i aria-hidden="true"></i></div>
+        <div id="moonLightingNote"></div>
         <div id="moonBar" hidden>
           <button type="button" id="moonRoute" aria-expanded="false" aria-controls="moonRoutes"><span></span></button>
           <button type="button" id="moonSpin"></button>
+          <button type="button" id="moonNext" hidden>→</button>
           <button type="button" id="moonLamp" aria-expanded="false" aria-controls="moonLight"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg></button>
           <button type="button" id="moonFull" aria-pressed="false"></button>
           <button type="button" id="moonExit"><span></span></button>
@@ -127,7 +140,7 @@ function setup(){
   let host,lang,words,controller,pending,selected,lastView,failed=false;
   const stage=q('.moon-stage'), sidebar=q('.moon-sidebar'), scale=q('#moonScale'), scaleText=scale.querySelector('span'), scaleBar=scale.querySelector('i');
   const items=[...window.RASSVET_MOON_CATALOG,...craters];
-  const flight=createFlight(dialog,()=>controller,()=>{markers();updateScale(lastView?.kmPerPixel);});
+  const flight=createFlight(dialog,()=>controller,()=>{markers();updateScale(lastView?.kmPerPixel);},items);
   const launch=q('#moonAmbient'), labels=q('#moonLabels');
   labels.onclick=()=>{
     labels.setAttribute('aria-pressed',String(labels.getAttribute('aria-pressed')!=='true'));
@@ -188,7 +201,7 @@ function setup(){
     const label=`${number.toLocaleString(lang,{maximumFractionDigits:2})} ${length<1?words.m:words.km}`;
     if(scaleText.textContent!==label) scaleText.textContent=label;
     scaleBar.style.width=Math.round(length/kmPerPixel)+'px';
-    scale.hidden=!orbit.hidden;
+    scale.hidden=!flight.active && !orbit.hidden;
   }
   function showOrbit(visible){
     orbit.hidden=!visible;
@@ -318,12 +331,15 @@ function setup(){
           onStatus:kind=>{
             if(kind==='detail-loading') showStatus(words.loadingSite);
             if(kind==='detail-error') showStatus(words.siteError,true);
-            if(kind==='detail-ready') showStatus('');
+            if(kind==='detail-clear' || kind==='detail-ready') showStatus('');
+            if(kind==='detail-ready') flight.detailReady();
             if(kind==='error' && controller){flight.leave(false);launch.disabled=true;failed=true;showStatus(words.error,true);}
           },
           onView:state=>{
             if(flight.active){
-              if(lastView){updateSource('terrain');lastView=null;}
+              if(!lastView || q('#moonTerrainSource').hidden || sourceLayer(state)!==sourceLayer(lastView)) updateSource(sourceLayer(state));
+              if(!q('#moonStop').hidden && (scale.hidden || state.kmPerPixel!==lastView?.kmPerPixel)) updateScale(state.kmPerPixel);
+              lastView=state;
               return;
             }
             if(state.tilt!==lastView?.tilt) tilt.value=state.tilt;
@@ -342,7 +358,11 @@ function setup(){
     return pending;
   }
   status.querySelector('button').onclick=()=>{
-    if(!failed && controller && selected){navigate(selected);return;}
+    if(!failed && controller){
+      if(!flight.active && selected?.id==='apollo11') navigate(selected);
+      else controller.retryDetail();
+      return;
+    }
     if(controller){
       controller.destroy();controller=null;
       const next=canvas.cloneNode(false);canvas.replaceWith(next);canvas=next;
@@ -393,7 +413,9 @@ function setup(){
   }};
 }
 export async function openExplorer(host){
-  await loadStyles();
+  host.signal?.throwIfAborted();
+  await loadStyles(host.signal);
+  host.signal?.throwIfAborted();
   explorer??=setup();
   explorer.open(host);
 }

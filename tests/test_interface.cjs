@@ -7,6 +7,16 @@ const {createHash} = require('node:crypto');
 const html = fs.readFileSync(process.argv[2] || 'web/template/rassvet-tracker.html', 'utf8');
 const loadModel = html.match(/async function openPartsModel\(s, om\)\{[\s\S]*?\n\}/)[0];
 
+test('short landscape uses horizontal map controls and a compact mobile timeline',()=>{
+  const styles=html.slice(html.indexOf('<style>'),html.indexOf('</style>'));
+  const landscape=[...styles.matchAll(/@media\s*([^{}]+)\{((?:[^{}]|\{[^{}]*\})*)\}/g)]
+    .filter(([,query])=>/orientation\s*:\s*landscape/.test(query) && /max-height\s*:/.test(query));
+  const rules=landscape.map(([, ,body])=>body).join('\n');
+  assert.match(rules,/\.navbtns\s*\{[^}]*flex-(?:flow|direction)\s*:\s*row\b/);
+  assert.match(rules,/\.alti\.open\s+\.abar\s*\{[^}]*bottom\s*:/);
+  assert.match(rules,/\.timebar\.collapsed\s*\{[^}]*grid-template-areas\s*:\s*['"]handle clock scrub ctl['"]/);
+});
+
 test('all platform schematics preserve vertex colours and stay within their geometry budget',()=>{
   const c=vm.createContext({});
   vm.runInContext(html.slice(html.indexOf('function bbox('),html.indexOf('/* GLB с частями')),c);
@@ -155,7 +165,7 @@ test('clouds start off and a stale live image falls back without blocking the gl
   const calls = [];
   const fallback = {};
   const load = vm.runInNewContext('(' + script + ')', {
-    GL3, AbortController,setTimeout,clearTimeout,slowGlobeNetwork:()=>false,isMobileGPU:()=>false,renderFoot(){},
+    GL3, ambient:{active:false}, updateCloudControls(){}, AbortController,setTimeout,clearTimeout,slowGlobeNetwork:()=>false,isMobileGPU:()=>false,renderFoot(){},
     fetch:async u=>{calls.push(u); return {ok:true,json:async()=>({files:{2048:'clouds-2048.2026-12-01.jpg'}})};},
     fetchBitmap:async u=>{calls.push(u); if(u.startsWith('clouds/')) throw Error('404'); return fallback;}
   });

@@ -7,7 +7,7 @@ const html = fs.readFileSync(process.argv[2] || 'web/template/rassvet-tracker.ht
 const start = html.indexOf('function globeTiers()');
 const end = html.indexOf('/* текстуры создаются один раз на видеокарте', start);
 assert.ok(start > 0 && end > start);
-const source = html.slice(start, end) + html.match(/async function loadGlobeClouds\(\)\{[\s\S]*?\n\}/)[0];
+const source = html.slice(start, end) + html.match(/let cloudMode='soft';[\s\S]*?async function loadGlobeClouds\(\)\{[\s\S]*?\n\}/)[0];
 
 test('all levels of the NASA pyramid are complete and the selected window wraps and clips', () => {
   const root=fs.existsSync('web/static/assets/earth')?'web/static/assets/earth':'assets/earth';
@@ -236,16 +236,19 @@ test('a failed 5K image retains the smaller band and does not cause a retry loop
 });
 
 function harness() {
+  const elements = {};
   const textures = {};
   for (const kind of ['color', 'relief', 'night', 'clouds'])
     textures[kind] = Object.fromEntries([1024, 2048, 4096].map(w => [w, kind + '-' + w]));
   const ctx = vm.createContext({
     AbortController, console: {warn() {}}, document: {hidden: false}, window: {devicePixelRatio: 3},
     navigator: {}, moonActive: false, ambient:{active:false}, mqCoarse: {matches: false}, PERFQ: {level: 0},
+    startupLayers:{phase:3}, POINTERS:new Set(), zoomMotion:null, lastZoomAt:-Infinity, performance,
     S: {view: 'globe', vs: {longitude: 0, latitude: 0}}, GL3: {cloudsLive:false}, geoCache: {}, calls: [],
     deckgl: {props: {useDevicePixels: 1}, device: {gl: {getParameter: () => 2048}}},
     currentViewport: () => ({project: ([lon]) => [lon * 10, 0]}),
     renderFoot() {}, updateSpace() {}, loadEarthTextures() { ctx.fallback = true; },
+    $: id => elements[id] ||= {}, LOC: () => 'en-GB', t:key=>key,
     isMobileGPU: () => false,
     setTimeout(fn, ms) { return ms === 5000 ? setTimeout(fn, ms) : setImmediate(fn); },
     clearTimeout,
@@ -275,6 +278,7 @@ test('first surface is local, failed live imagery retains the correct cloud leve
   assert.ok(ctx.calls.includes('clouds/clouds-2048.2026-12-01.jpg'));
   assert.equal(ctx.GL3.cloudBitmap.url, 'globe/clouds-2048');
   assert.equal(ctx.GL3.cloudsLive, false);
+  assert.equal(ctx.$('#ambientCloudSource').textContent,'cloud.base');
   assert.deepEqual(ctx.GL3.cloudLevels, [.1, .8]);
 });
 
@@ -284,8 +288,53 @@ test('the live cloud image and its levels replace the local pair together', asyn
   await ctx.loadGlobeClouds();
   assert.equal(ctx.GL3.cloudBitmap.url, 'clouds/clouds-2048.2026-12-01.jpg');
   assert.equal(ctx.GL3.cloudsLive, true);
+  assert.equal(ctx.GL3.cloudDate, '2026-12-01');
+  assert.match(ctx.$('#ambientCloudSource').textContent,/1 Dec 2026/);
   assert.deepEqual(ctx.GL3.cloudLevels, [.2, .7]);
   assert.ok(!ctx.calls.includes('globe/clouds-2048'));
+});
+
+test('ambient cloud preference is separate from layers, suppresses downloads and fades at close range', async () => {
+  const ctx=harness();
+  const controls=['off','soft','full'].map(value=>({value}));
+  ctx.document.querySelectorAll=()=>controls;
+  const prefs={'rassvet.ambientClouds':'off'};
+  ctx.localStorage={getItem:k=>prefs[k],setItem:(k,v)=>{prefs[k]=v;}};
+  ctx.initCloudControls();
+  ctx.ambient.active=true;
+  await ctx.loadGlobeAssets(()=>{});
+  await ctx.loadGlobeClouds();
+  assert.ok(!ctx.calls.some(u=>u.includes('clouds')));
+  assert.equal(ctx.$('#ambientCloudSource').textContent,'cloud.hidden');
+  controls[1].onchange();
+  await new Promise(resolve=>setImmediate(resolve));
+  ctx.S.vs.zoom=2;
+  assert.equal(ctx.cloudOpacity(),.30);
+  ctx.ambient.flight={scene:'andes'};
+  assert.equal(ctx.cloudOpacity(),.24);
+  controls[2].onchange();
+  assert.equal(ctx.cloudOpacity(),1);
+  assert.equal(prefs['rassvet.ambientClouds'],'full');
+  ctx.S.vs.zoom=5;
+  assert.equal(ctx.cloudOpacity(),0);
+  ctx.S.vs.zoom=2;
+  ctx.ambient.active=false;
+  ctx.S.clouds=false;
+  assert.equal(ctx.cloudOpacity(),0);
+  ctx.S.clouds=true;
+  assert.equal(ctx.cloudOpacity(),1);
+});
+
+test('inconsistent daily image metadata never labels a base map as daily', async () => {
+  const ctx=harness(), fetch=ctx.fetch;
+  ctx.fetch=async (url,options)=>url==='clouds/latest.json'?{ok:true,json:()=>({
+    date:'2026-12-02',files:{2048:'clouds-2048.2026-12-01.jpg'}
+  })}:fetch(url,options);
+  await ctx.loadGlobeAssets(()=>{});
+  await ctx.loadGlobeClouds();
+  assert.equal(ctx.GL3.cloudsLive,false);
+  assert.equal(ctx.GL3.cloudDate,undefined);
+  assert.equal(ctx.$('#ambientCloudSource').textContent,'cloud.base');
 });
 
 test('a stalled live manifest times out without blocking the first surface or the next local tier', async () => {
@@ -334,6 +383,40 @@ test('a failed texture upgrade preserves the complete first set and does not rep
   assert.equal(ctx.GL3.pending, false);
 });
 
+test('a failed first night texture closes the cloud status and keeps fallback small on a metered network', async () => {
+  for (const mobile of [false,true]) {
+    const ctx=harness(), requested=[];
+    ctx.Image=class {set src(url){requested.push(url);}};
+    ctx.isMobileGPU=()=>mobile;
+    ctx.navigator.connection={saveData:true};
+    ctx.ambient.active=true;
+    ctx.fail=['globe/night-1024'];
+    vm.runInContext('let texTried=false;'+html.match(/function loadEarthTextures\([\s\S]*?\n\}/)[0],ctx);
+    ctx.updateCloudControls();
+    assert.equal(ctx.$('#ambientCloudSource').textContent,'cloud.wait');
+    await ctx.loadGlobeAssets(()=>{});
+    assert.equal(ctx.$('#ambientCloudSource').textContent,'cloud.none');
+    assert.equal(ctx.calls.filter(x=>x==='globe/globe.json').length,1);
+    assert.deepEqual(requested.sort(),['earth-night.jpg','globe/color-1024']);
+    assert.ok(!ctx.calls.some(x=>x.includes('clouds')));
+  }
+});
+
+test('a stalled local cloud texture releases the pending state and can be retried',async()=>{
+  const ctx=harness(), local=ctx.fetch;
+  ctx.navigator.connection={saveData:true};
+  await ctx.loadGlobeAssets(()=>{});
+  ctx.setTimeout=fn=>setImmediate(fn);
+  ctx.clearTimeout=clearImmediate;
+  ctx.fetch=(url,opts)=>new Promise((resolve,reject)=>opts.signal.addEventListener('abort',()=>reject(Error('timeout'))));
+  await ctx.loadGlobeClouds();
+  assert.equal(ctx.GL3.cloudPending,false);
+  assert.equal(ctx.$('#ambientCloudSource').textContent,'cloud.none');
+  ctx.fetch=local;
+  await ctx.loadGlobeClouds();
+  assert.equal(ctx.$('#ambientCloudSource').textContent,'cloud.base');
+});
+
 test('network savings and low GPU quality bound the texture tiers', async () => {
   for (const connection of [{saveData: true}, {effectiveType: 'slow-2g'}, {effectiveType: '2g'}, {effectiveType: '3g'}]) {
     const ctx = harness();
@@ -354,6 +437,32 @@ test('network savings and low GPU quality bound the texture tiers', async () => 
   assert.equal(ctx.globeTiers().length, 2);
   ctx.PERFQ.level = 2;
   assert.equal(ctx.globeTiers().length, 1);
+});
+
+test('the first globe upgrade yields to labels and gestures, including a zoom started during decode', async () => {
+  const ctx=harness();
+  ctx.startupLayers.phase=1;
+  const bitmap=ctx.createImageBitmap;
+  ctx.createImageBitmap=async url=>{
+    if(url.endsWith('night-2048'))ctx.zoomMotion={};
+    return bitmap(url);
+  };
+  const load=ctx.loadGlobeAssets(()=>{});
+  const settle=()=>new Promise(resolve=>setImmediate(resolve));
+  await settle();await settle();
+  assert.equal(ctx.GL3.tex.id,0);
+  assert.ok(!ctx.calls.includes('globe/night-2048'));
+  ctx.startupLayers.phase=3;
+  ctx.POINTERS.add(1);
+  await settle();
+  assert.ok(!ctx.calls.includes('globe/night-2048'));
+  ctx.POINTERS.clear();
+  await settle();await settle();
+  assert.ok(ctx.zoomMotion);
+  assert.equal(ctx.GL3.tex.id,0);
+  ctx.zoomMotion=null;
+  await load;
+  assert.equal(ctx.GL3.tex.id,1);
 });
 
 test('upgrades wait for a visible Earth and recheck network and quality after the wait', async () => {

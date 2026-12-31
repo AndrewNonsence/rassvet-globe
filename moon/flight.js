@@ -11,6 +11,28 @@ const wrap=x=>((x+180)%360+360)%360-180;
 const mix=(a,b,f)=>a+(b-a)*f;
 const ease=t=>t*t*(3-2*t);
 
+const stopIds=['apollo11','copernicus','luna17','tycho','chandrayaan3','change4','tsiolkovskiy'];
+const stay=12, travel=10, step=stay+travel;
+
+export function expeditionPose(stops,seconds,still=false,apolloRange=1.3){
+  const index=Math.floor(seconds/step)%stops.length;
+  const time=seconds%step;
+  const stop=stops[index], next=stops[(index+1)%stops.length];
+  const at=({id,target})=>({lat:target.lat,lon:target.lon,
+    range:id==='apollo11'?apolloRange:Math.max(410,target.range??720),
+    tilt:id==='apollo11'?28:18,bearing:0,phase:55});
+  const here=at(stop);
+  if(time<stay || still) return {pose:here,stop,index};
+  // Lift away from the surface, turn along the shorter arc, then descend.
+  const t=(time-stay)/travel;
+  const there=at(next);
+  const pose=interpolate(here,there,Math.max(0,Math.min(1,(t-.25)/.5)));
+  const height=ease(Math.min(1,t*4,(1-t)*4));
+  pose.range=mix(pose.range,3550,height);
+  pose.tilt=mix(pose.tilt,0,height);
+  return {pose,index};
+}
+
 export function flightPose(name,seconds,aspect){
   const pose=paths[Object.hasOwn(paths,name)?name:'orbit'](seconds);
   pose.lon=wrap(pose.lon);
@@ -33,34 +55,38 @@ export function interpolate(a,b,t){
 }
 
 const words={
-  ru:['Созерцание','Маршруты','Пауза','Продолжить','Освещение','На весь экран','Выйти','Вокруг Луны','Обратная сторона','На границе тени','Восход Земли','Направление света','Выйти из полноэкранного режима','Художественный вид. Земля увеличена.'],
-  en:['Ambient view','Routes','Pause','Resume','Lighting','Full screen','Exit','Around the Moon','Far side','Along the terminator','Earthrise','Light direction','Exit full screen','Artistic view. Earth is enlarged.']
+  ru:['Созерцание','Маршруты','Пауза','Продолжить','Освещение','На весь экран','Выйти','Вокруг Луны','Обратная сторона','На границе тени','Восход Земли','Направление света','Выйти из полноэкранного режима','Постановочный свет · Земля увеличена','Экспедиция','Следующая остановка','Постановочный свет'],
+  en:['Ambient view','Routes','Pause','Resume','Lighting','Full screen','Exit','Around the Moon','Far side','Along the terminator','Earthrise','Light direction','Exit full screen','Staged lighting · Earth is enlarged','Expedition','Next stop','Staged lighting']
 };
-export function createFlight(dialog,control,restore){
+export function createFlight(dialog,control,restore,items){
   const q=s=>dialog.querySelector(s), layout=q('.moon-layout'), bar=q('#moonBar');
   const spin=q('#moonSpin'), full=q('#moonFull'), launch=q('#moonAmbient');
   const sky=document.querySelector('#starfield');
   const routes=q('#moonRoutes'), light=q('#moonLight'), slider=q('#moonPhase');
   const menu=q('#moonRoute'), lamp=q('#moonLamp'), exit=q('#moonExit');
+  const next=q('#moonNext'), caption=q('#moonStop'), note=q('#moonLightingNote');
+  const stops=stopIds.map(id=>items.find(item=>item.id===id));
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const icon=(node,id)=>node.prepend(document.querySelector('#'+id+' svg').cloneNode(true));
   for(const [node,id] of [[launch,'btnAmbient'],[menu,'ambientRoute'],[spin,'ambientSpin'],[full,'ambientFull'],[exit,'ambientExit']]) icon(node,id);
-  const entries=Object.keys(paths).map(name=>{
+  const entries=[...Object.keys(paths),'expedition'].map(name=>{
     const button=document.createElement('button');
     button.type='button';button.dataset.path=name;
     button.onclick=()=>{fly(name);closeMenus();menu.focus();};
     routes.append(button);return button;
   });
-  let w, saved=null, route, elapsed, transition, phase, scene, paused, free=false;
+  let w, lang, saved=null, route, elapsed, transition, phase, scene, paused, free=false;
   let frame=0, previous=0, timer=0, slow=0, quality=1;
   const label=(node,text)=>{node.title=text;node.setAttribute('aria-label',text);};
-  function localize(lang){
+  function localize(language){
+    lang=language;
     w=words[lang]; launch.querySelector('span').textContent=w[0];
     menu.querySelector('span').textContent=w[1]; label(menu,w[1]);label(lamp,w[4]);
     label(slider,w[11]);label(full,w[5]);label(exit,w[6]);
     exit.querySelector('span').textContent=w[6];label(launch,w[0]);
-    entries.forEach((button,i)=>{button.textContent=w[7+i];});
+    entries.forEach((button,i)=>{button.textContent=button.dataset.path==='expedition'?w[14]:w[7+i];});
     entries[3].title=w[13];
+    label(next,w[15]);
     full.hidden=!document.fullscreenEnabled || !layout.requestFullscreen;
   }
   function wake(){
@@ -74,11 +100,37 @@ export function createFlight(dialog,control,restore){
     routes.hidden=light.hidden=true;
     menu.setAttribute('aria-expanded','false');lamp.setAttribute('aria-expanded','false');wake();
   }
+  function describe(stop,index){
+    caption.hidden=!stop;
+    if(!stop || caption.dataset.stop===stop.id) return;
+    caption.dataset.stop=stop.id;
+    const name=[stop.name[lang],stop.year].filter(Boolean).join(' · ');
+    caption.querySelector('strong').textContent=name+' · '+(index+1)+' / '+stops.length;
+    const sentences=stop.description[lang].split(/\.\s+/);
+    const sentence=stop.id==='luna17'?sentences.at(-1):
+      stop.kind==='crater'?sentences.slice(0,2).join('. '):sentences[0];
+    caption.querySelector('span').textContent=sentence.endsWith('.')?sentence:sentence+'.';
+  }
+  function returnToPath(){
+    transition=paused || reduced.matches?null:
+      {from:{...scene,...control().getState()},time:0,duration:1.6,hold:true};
+    paint();
+  }
+  function detailReady(){
+    if(saved && !free && route==='expedition' && !caption.hidden && caption.dataset.stop==='apollo11')
+      returnToPath();
+  }
   function paint(){
-    const view=flightPose(route,elapsed,layout.clientWidth/Math.max(1,layout.clientHeight));
+    // Both ends of the flight must use the same height as the stop itself.
+    const leg=route==='expedition'?expeditionPose(stops,elapsed,reduced.matches,control().apolloReady?1.3:720):null;
+    describe(leg?.stop,leg?.index);
+    const view=leg?.pose || flightPose(route,elapsed,layout.clientWidth/Math.max(1,layout.clientHeight));
     if(transition){
-      scene=interpolate(transition.from,view,Math.min(1,transition.time/5));
-      if(transition.time>=5) transition=null;
+      const {from,time,duration}=transition;
+      const t=Math.min(1,time/duration);
+      scene=interpolate(from,view,t);
+      if(transition.hold && t<1) scene.range=from.range*(view.range/from.range)**ease(t);
+      if(t>=1) transition=null;
     }else scene=view;
     if(phase!=null) scene.phase=phase;
     if(!reduced.matches){
@@ -88,7 +140,9 @@ export function createFlight(dialog,control,restore){
       sky.style.translate=dx+'px '+dy+'px';
     }
     if(!light.hidden && phase==null) slider.value=scene.phase;
-    control().setCinema({phase:scene.phase,earth:scene.earth,quality},scene);
+    const lighting=scene.earth?w[13]:w[16];
+    if(note.textContent!==lighting) note.textContent=lighting;
+    control().setCinema({phase:scene.phase,earth:scene.earth,quality,stop:leg?.stop?.id},scene);
   }
   function tick(now){
     frame=0;
@@ -97,9 +151,9 @@ export function createFlight(dialog,control,restore){
       const dt=previous?now-previous:0;
       previous=now;
       if(dt>55 && dt<300) slow++; else slow=Math.max(0,slow-1);
-      if(slow>=20 && quality>.45){quality*=.68;slow=0;}
+      if(slow>=20 && quality>.45){quality=Math.max(.4,quality*.68);slow=0;}
       const delta=Math.min(.1,dt/1000);
-      elapsed+=delta;
+      if(!transition?.hold) elapsed+=delta;
       if(transition)transition.time+=delta;
       paint();
     }
@@ -114,8 +168,9 @@ export function createFlight(dialog,control,restore){
     label(spin,w[paused?3:2]);schedule();wake();
   }
   function fly(name,instant=false){
-    route=Object.hasOwn(paths,name)?name:'orbit';
-    transition=instant || paused || reduced.matches?null:{from:{...scene,...control().getState()},time:0};
+    route=name==='expedition' || Object.hasOwn(paths,name)?name:'orbit';
+    next.hidden=route!=='expedition';
+    transition=instant || paused || reduced.matches || route==='expedition'?null:{from:{...scene,...control().getState()},time:0,duration:5};
     free=false;elapsed=0;phase=null;
     for(const entry of entries) entry.setAttribute('aria-pressed',String(entry.dataset.path===route));
     paint();wake();
@@ -135,6 +190,7 @@ export function createFlight(dialog,control,restore){
     clearTimeout(timer);schedule();closeMenus();
     if(document.fullscreenElement===layout) document.exitFullscreen().catch(()=>{});
     dialog.classList.remove('moon-ambient');bar.hidden=true;
+    caption.hidden=true;delete caption.dataset.stop;
     sky.style.translate='';
     control()?.setCinema(null,prior);
     restore();
@@ -142,14 +198,20 @@ export function createFlight(dialog,control,restore){
   }
   function manual(){
     if(!saved || free) return;
-    closeMenus();free=true;pause(true);
-    if(scene.earth){scene.earth=null;control().setCinema({phase:scene.phase,quality});}
+    closeMenus();free=true;transition=null;pause(true);
+    caption.hidden=true;
+    scene.earth=null;note.textContent=w[16];control().setCinema({phase:scene.phase,quality});
   }
   launch.onclick=()=>enter('orbit');
   exit.onclick=()=>leave();
+  next.onclick=()=>{
+    closeMenus();free=false;transition=null;
+    elapsed=(Math.floor(elapsed/step)+1)*step;
+    paint();schedule();
+  };
   spin.onclick=()=>{
     if(free){
-      pause(false);fly(route);
+      free=false;pause(false);returnToPath();
     }else pause(!paused);
   };
   menu.onclick=()=>{
@@ -162,7 +224,8 @@ export function createFlight(dialog,control,restore){
   };
   slider.oninput=()=>{
     phase=scene.phase=+slider.value;
-    control().setCinema({phase,earth:scene.earth,quality});
+    if(free) control().setCinema({phase,quality});
+    else paint();
   };
   full.onclick=async()=>{
     try{
@@ -189,7 +252,11 @@ export function createFlight(dialog,control,restore){
   });
   for(const type of ['pointermove','keydown','focusin']) dialog.addEventListener(type,wake);
   document.addEventListener('visibilitychange',schedule);
-  reduced.addEventListener('change',()=>{if(saved && reduced.matches)pause(true);});
+  reduced.addEventListener('change',()=>{
+    if(!saved || !reduced.matches) return;
+    pause(true);transition=null;sky.style.translate='';
+    if(!free && route==='expedition') paint();
+  });
   window.addEventListener('resize',()=>{if(saved && !free)paint();});
-  return {enter,leave,manual,localize,get active(){return !!saved;}};
+  return {enter,leave,manual,localize,detailReady,get active(){return !!saved;}};
 }

@@ -31,6 +31,18 @@ overhead right now and work out how it all works — no sign-up, nothing to inst
 Positions are computed right in the browser with the SGP4 model — no computing server, no analytics,
 no CDN. An orbit snapshot is embedded in the page, so the site works right after `git clone`.
 
+### Version 1.17.0 — satellite passes, Earth tours and a lunar expedition
+
+Open **Ambient view → Routes** to tour Earth or follow satellites in the observatory. You can adjust cloud opacity and hide idle controls in the same menu. Drag the globe to take over. Append `?ambient=1&route=journey` or `?ambient=1&route=observatory&norad=25544` to the page URL to start a route directly.
+
+A direct link waits for the satellite catalogue. If the download fails, use the retry button beside the NORAD ID. Choosing a different route cancels the pending selection.
+
+Choose a city in the overhead view. The button below the sky chart jumps to the highest point of the next Rassvet pass. A diagram shows the time, azimuth and elevation. The bearing changes rapidly near the zenith. Forecast accuracy depends on the age of the orbital data.
+
+The tracker samples every 30 seconds and refines the peak and both crossings of 10° elevation. The list includes passes reaching 15°, with a label for satellites above 10° throughout the forecast. Only complete passes can be added to calendars or reminders. Coverage is sampled every five minutes. The model excludes weather, apparent brightness and obstructions.
+
+On the Moon, choose **Ambient view → Routes → Expedition** or append `?view=moon&ambient=1&route=expedition` to visit seven landing sites and craters. After dragging, choose **Resume** to return to the same stop with your lighting settings. If detailed imagery is unavailable, you can retry from the overview. Lunar lighting is staged. On Earth, the map clock sets the position of the Sun. The aurora is an illustration.
+
 ### Version 1.16.0 — from Earth’s dawn to lunar craters
 
 Open **Ambient view** and use the compass to follow sunrise, fly above the Himalayas or watch Earth rise over the Moon. Drag to take control. The orbital altitude scale in View lets you compare low Earth orbits with navigation satellites.

@@ -1,6 +1,13 @@
 /* LRO lunar surface viewer. Assets are loaded only when create() is called. */
 import {createAtlas} from './atlas.js?atlas=3';
 import './elevation.js';
+
+export function bufferRatio(width,height,dpr,mobile,quality){
+  const baseline=Math.min(dpr,mobile?1.5:2,Math.sqrt((mobile?1800000:8400000)/(width*height)));
+  // Quality scales the actual pixel count, even when DPR sets the initial limit.
+  return Math.min(baseline,Math.max(.75,baseline*Math.sqrt(quality)));
+}
+
 (() => {
   'use strict';
   const RAD = Math.PI / 180;
@@ -176,7 +183,11 @@ import './elevation.js';
   }
   async function texture(gl,url,signal) {
     const blob=await (await fetchChecked(url,signal)).blob();
+    signal.throwIfAborted();
     const img=new Image(), localUrl=URL.createObjectURL(blob);
+    const cancel=()=>{img.src='';URL.revokeObjectURL(localUrl);};
+    signal.addEventListener('abort',cancel,{once:true});
+    let tex;
     try {
       img.src=localUrl; await img.decode(); signal.throwIfAborted();
       let source=img;
@@ -187,7 +198,8 @@ import './elevation.js';
         source.width=Math.max(1,Math.floor(img.width*fit));source.height=Math.max(1,Math.floor(img.height*fit));
         source.getContext('2d').drawImage(img,0,0,source.width,source.height);
       }
-      const tex=gl.createTexture();
+      tex=gl.createTexture();
+      if(!tex) throw new Error('WebGL texture unavailable');
       gl.bindTexture(gl.TEXTURE_2D,tex);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,source);
       for (const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
@@ -196,7 +208,13 @@ import './elevation.js';
         gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
       }
       return tex;
-    } finally { URL.revokeObjectURL(localUrl); }
+    } catch(error) {
+      if(tex) gl.deleteTexture(tex);
+      throw error;
+    } finally {
+      signal.removeEventListener('abort',cancel);
+      if(!signal.aborted) URL.revokeObjectURL(localUrl);
+    }
   }
   async function create(canvas, options={}) {
     const {onStatus=()=>{}, onView=()=>{}, onPick=()=>{},onInspect=()=>{}}=options;
@@ -222,7 +240,7 @@ import './elevation.js';
       if (!paused && !signal.aborted && !frame) frame=requestAnimationFrame(draw);
     }
     function destroy() {
-      abort.abort();cancelAnimationFrame(hoverFrame);cancelAnimationFrame(frame);observer?.disconnect();layer.remove();
+      abort.abort();cancelDetail();cancelAnimationFrame(hoverFrame);cancelAnimationFrame(frame);observer?.disconnect();layer.remove();
       atlas?.destroy(); elevation?.destroy();
       textures.forEach(t=>gl.deleteTexture(t));
       meshes.forEach(freeMesh);
@@ -265,26 +283,69 @@ import './elevation.js';
     function freeMesh(mesh) {
       gl.deleteBuffer(mesh.vertexBuffer);mesh.bands.forEach(b=>gl.deleteBuffer(b.buffer));
     }
-    function loadPatch() {
-      if (patch || pending) return pending;
-      onStatus('detail-loading');
+    async function readPatch(request){
       const area=resources.meta.apollo11Area;
-      pending=Promise.all([fetchGrid(base+'apollo11.bin',257*257,signal),loadTex('apollo11.jpg'),
-        fetchGrid(base+'apollo11-area.bin',area.width*area.height,signal),loadTex('apollo11-area.jpg')])
-        .then(([grid,tex,outer,outerTex])=>{
-          signal.throwIfAborted();
-          const mesh=buildMesh(gl,257,257,(x,y)=>[
-            site.north+(site.south-site.north)*y/256,site.west+(site.east-site.west)*x/256,
-            grid[y*257+x]/10000]);
-          const outerMesh=buildMesh(gl,area.width,area.height,(x,y)=>[
-            area.north+(area.south-area.north)*y/(area.height-1),
-            area.west+(area.east-area.west)*x/(area.width-1), outer[y*area.width+x]/10000]);
-          meshes.push(mesh,outerMesh);
-          patch={mesh,texture:tex,heights:grid,area:{mesh:outerMesh,texture:outerTex}};
-          onStatus('detail-ready'); requestDraw();
-        }).catch(error=>{if (!signal.aborted) onStatus('detail-error',error);})
-        .finally(()=>{pending=null;});
-      return pending;
+      const local=request.signal, partial=[];
+      const readTexture=async name=>{
+        const tex=await texture(gl,base+name,local);
+        if(local.aborted){gl.deleteTexture(tex);local.throwIfAborted();}
+        partial.push(tex);
+        return tex;
+      };
+      // Stop waiting even if the browser is still decoding an image.
+      const cancelled=new Promise((_,reject)=>{
+        local.addEventListener('abort',()=>reject(local.reason),{once:true});
+      });
+      const timer=setTimeout(()=>request.abort(),10000);
+      let mesh;
+      try{
+        const [grid,tex,outer,outerTex]=await Promise.race([cancelled,Promise.all([
+          fetchGrid(base+'apollo11.bin',257*257,local),readTexture('apollo11.jpg'),
+          fetchGrid(base+'apollo11-area.bin',area.width*area.height,local),readTexture('apollo11-area.jpg')
+        ])]);
+        local.throwIfAborted();
+        mesh=buildMesh(gl,257,257,(x,y)=>[
+          site.north+(site.south-site.north)*y/256,site.west+(site.east-site.west)*x/256,
+          grid[y*257+x]/10000]);
+        const outerMesh=buildMesh(gl,area.width,area.height,(x,y)=>[
+          area.north+(area.south-area.north)*y/(area.height-1),
+          area.west+(area.east-area.west)*x/(area.width-1), outer[y*area.width+x]/10000]);
+        meshes.push(mesh,outerMesh);
+        textures.push(tex,outerTex);
+        return {mesh,texture:tex,heights:grid,area:{mesh:outerMesh,texture:outerTex}};
+      }catch(error){
+        request.abort();
+        if(mesh) freeMesh(mesh);
+        partial.forEach(tex=>gl.deleteTexture(tex));
+        throw error;
+      }finally{clearTimeout(timer);}
+    }
+    let detailStatus='';
+    function cancelDetail(){
+      pending?.request.abort();
+      pending=null;
+      if(detailStatus && !signal.aborted) onStatus('detail-clear');
+      detailStatus='';
+    }
+    function loadPatch() {
+      if (patch || pending || signal.aborted) return pending?.promise;
+      const request=new AbortController();
+      pending={request};
+      detailStatus='detail-loading';
+      onStatus(detailStatus);
+      pending.promise=readPatch(request).then(value=>{
+        if(pending?.request!==request) return;
+        pending=null;
+        patch=value;
+        detailStatus='';
+        onStatus('detail-ready'); requestDraw();
+      },error=>{
+        if(pending?.request!==request) return;
+        pending=null;
+        detailStatus='detail-error';
+        onStatus(detailStatus,error);
+      });
+      return pending.promise;
     }
     function drawMesh(object,local,rect=[0,0,1,1]) {
       gl.uniform1f(uni.local,local);
@@ -316,8 +377,7 @@ import './elevation.js';
       }
       const rect=canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const ratio=Math.min(window.devicePixelRatio || 1,mobile?1.5:2,
-        Math.sqrt((mobile?1800000:8400000)*quality/(rect.width*rect.height)));
+      const ratio=bufferRatio(rect.width,rect.height,window.devicePixelRatio || 1,mobile,quality);
       const width=Math.max(1,Math.round(rect.width*ratio)), height=Math.max(1,Math.round(rect.height*ratio));
       if (canvas.width!==width || canvas.height!==height) {canvas.width=width; canvas.height=height;}
       gl.viewport(0,0,width,height);
@@ -342,8 +402,10 @@ import './elevation.js';
       gl.uniform1f(uni.gamma,1-.27*clamp((state.range-400)/1600,0,1));
       gl.uniform4f(uni.projection,fx,focal,(far+near)/(far-near),-2*far*near/(far-near));
       const detailed=!!patch && state.range<80 && contains(site,state.lat,state.lon);
-      const close=!cinema && !animation && state.range<1600 && !(detailed && state.range<2);
-      if(!animation) elevation.prepare(state.lat,state.lon,cinema?6500:state.range);
+      // На остановках используем локальный рельеф. Во время перелёта новые тайлы не нужны.
+      const siteView=cinema?.stop && !limited() && quality>=.65 && !detailed;
+      const close=(!cinema || siteView) && !animation && state.range<1600 && !(detailed && state.range<2);
+      if(!animation) elevation.prepare(state.lat,state.lon,cinema && !siteView?6500:state.range);
       camera={eye,forward,up,right,fx,fy:focal,width,height,lat:state.lat,lon:state.lon};
       const fine=cinema?.earth && resources.slope && !mobile && !limited() && quality>=.65;
       if(fine) optional('rise',()=>loadTex('lola-slope-v1-rise.jpg'));
@@ -378,7 +440,7 @@ import './elevation.js';
       if(close){
         if(!limited()) optional('overview',()=>loadTex('wac-overview.jpg'));
         gl.clear(gl.DEPTH_BUFFER_BIT);
-        level=atlas.render(camera,resources.overview,!limited());
+        level=atlas.render(camera,resources.overview,!cinema && !limited());
       }else atlas.suspend();
       if (detailed) {
         // Draw the independently sampled levels back to front. A narrow
@@ -454,6 +516,7 @@ import './elevation.js';
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
       const to={lat:clamp(lat,-89.99,89.99),lon:wrap(lon),tilt:18,bearing:0,range:opts.range||62};
       const local=opts.detail && contains(site,lat,lon);
+      if(!local) cancelDetail();
       if (local && !patch) {animate(to,800); await loadPatch();}
       if (choice!==intent || signal.aborted) return;
       if (local && patch) {to.range=1.3; to.tilt=28;}
@@ -465,7 +528,8 @@ import './elevation.js';
       ++intent; animation=null;
       const local=contains(site,state.lat,state.lon);
       const next=state.range/factor;
-      if (local && next<240 && !patch) loadPatch();
+      if (!cinema && local && next<240 && !patch && !detailStatus) loadPatch();
+      if (!cinema && (!local || next>=240)) cancelDetail();
       state.range=clamp(next,patch && local?0.13:8,6500); requestDraw();
     }
     function setState(value) {
@@ -474,7 +538,8 @@ import './elevation.js';
       const local=contains(site,value.lat,value.lon);
       state={lat:clamp(value.lat,-89.99,89.99),lon:wrap(value.lon),
         range:clamp(value.range,local?0.13:8,6500),tilt:clamp(value.tilt,0,72),bearing:wrap(value.bearing)};
-      if (local && state.range<240 && !patch) loadPatch();
+      if (!cinema && local && state.range<240 && !patch && !detailStatus) loadPatch();
+      if (!cinema && (!local || state.range>=240)) cancelDetail();
       requestDraw();
     }
     function tilt(degrees) {
@@ -489,7 +554,10 @@ import './elevation.js';
       const lat=state.lat+(north*Math.cos(angle)-right*Math.sin(angle));
       const lon=state.lon+(right*Math.cos(angle)+north*Math.sin(angle))/Math.max(0.04,Math.cos(state.lat*RAD));
       state.lat=clamp(lat,-89.99,89.99); state.lon=wrap(lon);
-      if(!contains(site,state.lat,state.lon)) state.range=Math.max(8,state.range);
+      if(!contains(site,state.lat,state.lon)){
+        state.range=Math.max(8,state.range);
+        if(!cinema) cancelDetail();
+      }
     }
     const pose=()=>{
       const [a,b]=contacts.values();
@@ -601,7 +669,7 @@ import './elevation.js';
         }
         if (!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','+','=','-','Home'].includes(event.key)) return;
         manual(); event.preventDefault(); ++intent; animation=null;
-        if (event.key==='Home') animate({...HOME});
+        if (event.key==='Home') {cancelDetail();animate({...HOME});}
         else if (event.key==='+' || event.key==='=') zoom(1.5);
         else if (event.key==='-') zoom(1/1.5);
         else if (event.shiftKey) tilt(state.tilt+(event.key==='ArrowUp'?5:-5));
@@ -610,14 +678,24 @@ import './elevation.js';
         requestDraw();
       });
       listen('webglcontextlost',event=>{
-        event.preventDefault(); paused=true; cancelAnimationFrame(frame); frame=0;
+        event.preventDefault(); paused=true; cancelDetail();cancelAnimationFrame(frame); frame=0;
         onStatus('error',new Error('WebGL context lost'));
       });
       observer=new ResizeObserver(requestDraw); observer.observe(canvas);
       requestDraw(); onStatus('ready');
     } catch (error) {destroy(); onStatus('error',error); throw error;}
     return {focus, zoom, tilt, setMarkers, getState:()=>({...state}),setState,
+      get apolloReady(){return !!patch;},
+      retryDetail:loadPatch,
       setCinema(scene,pose){
+        const changed=!!scene!==!!cinema || scene?.stop!==cinema?.stop;
+        if(changed){
+          cancelDetail();
+          if(scene?.stop==='apollo11') loadPatch();
+        }
+        if(!changed && scene?.stop && scene.phase===cinema.phase && scene.quality===quality &&
+           pose && pose.lat===state.lat && wrap(pose.lon)===state.lon && pose.range===state.range &&
+           pose.tilt===state.tilt && wrap(pose.bearing)===state.bearing) return;
         if(!!scene!==!!cinema){
           clearInspection(); contacts.clear(); tap=null;
           if(scene){atlas.suspend();elevation.prepare(0,0,6500);}
@@ -626,7 +704,7 @@ import './elevation.js';
         quality=scene?.quality || 1;
         if(pose) setState(pose); else requestDraw();
       },
-      reset(){++intent; animate({...HOME});},
+      reset(){++intent;cancelDetail();animate({...HOME});},
       pause(){paused=true;clearInspection();cancelAnimationFrame(frame);frame=0;contacts.clear();atlas.suspend();elevation.prepare(0,0,6500);},
       resume(){paused=false; requestDraw();},destroy};
   }

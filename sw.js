@@ -102,7 +102,9 @@ self.addEventListener('fetch', event => {
     return event.respondWith(refresh(event));
   if (!u.search && /^assets\/moon\/terrain\/lola-slope-v1-(?:2048|4096|rise)\.jpg$/.test(path))
     return event.respondWith(immutable(event, STATIC));
-  if ((/^moon\/(?:atlas|explorer|flight|terrain)\.js$|^moon\/explorer\.css$/.test(path) && u.search==='?atlas=3') ||
+  // Сохранённая страница предыдущей версии может ещё ссылаться на модули v3.
+  if ((/^moon\/(?:explorer|flight|terrain)\.js$|^moon\/explorer\.css$/.test(path) && /^\?atlas=[345]$/.test(u.search)) ||
+      (path==='moon/atlas.js' && u.search==='?atlas=3') ||
       (path==='moon/catalog.js' && u.search==='?atlas=2') ||
       (!u.search && /^(?:moon\/elevation\.js|assets\/moon\/terrain\/(?:sources\.json|lola\.bin|lroc\.jpg))$/.test(path)))
     return event.respondWith(refresh(event));
